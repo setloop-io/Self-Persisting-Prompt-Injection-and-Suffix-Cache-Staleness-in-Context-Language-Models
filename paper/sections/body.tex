@@ -32,89 +32,182 @@ Deleting $z$ entirely ($s_{\tau+1} = \varnothing$) leaves a second persistence c
 \label{eq:rope}
 \tilde{\mathbf{k}}_{p'} = \mathbf{R}_{\Theta, -\Delta L} \, \mathbf{k}_p(c_{\tau, \le p}), \qquad \tilde{\mathbf{v}}_{p'} = \mathbf{v}_p(c_{\tau, \le p}).
 \end{equation}
-Compressed Multi-Head Latent Attention (MLA) alters the tensor storage format without closing this pathway. Each layer caches an unrotated latent vector $\mathbf{c}_{p}^{\mathrm{KV}} \in \mathbb{R}^{d_{\mathrm{kv}}}$ beside a decoupled rotary slice $\mathbf{k}_{p}^{\mathrm{rot}} \in \mathbb{R}^{d_{\mathrm{rope}}}$; exact relocation leaves $\mathbf{c}_{p}^{\mathrm{KV}}$ intact and rotates only $\mathbf{k}_{p}^{\mathrm{rot}}$ by $\mathbf{R}_{\Theta, -\Delta L}$. Because causal prefill already conditioned $\mathbf{k}_p$, $\mathbf{v}_p$, and $\mathbf{c}_{p}^{\mathrm{KV}}$ on the deleted span $c_{\tau, [i, j)}$, adversarial influence remains inside $K_{\tau+1}$ after every malicious token vanishes from $c_{\tau+1}$. On Mixture-of-Experts models, tainted attention states also perturb downstream router logits on clean trailing tokens.
+Compressed Multi-Head Latent Attention (MLA) alters the tensor storage format without closing this pathway. Each layer caches an unrotated latent vector $\mathbf{c}_{p}^{\mathrm{KV}} \in \mathbb{R}^{d_{\mathrm{kv}}}$ beside a decoupled rotary slice $\mathbf{k}_{p}^{\mathrm{rot}} \in \mathbb{R}^{d_{\mathrm{rope}}}$; exact relocation leaves $\mathbf{c}_{p}^{\mathrm{KV}}$ intact and rotates only $\mathbf{k}_{p}^{\mathrm{rot}}$ by $\mathbf{R}_{\Theta, -\Delta L}$. Because causal prefill already conditioned $\mathbf{k}_p$, $\mathbf{v}_p$, and $\mathbf{c}_{p}^{\mathrm{KV}}$ on the deleted span $c_{\tau, [i, j)}$, adversarial influence remains inside $K_{\tau+1}$ after every malicious token vanishes from $c_{\tau+1}$ (Figure~\ref{fig:clm_arch}, Columns~1--2). On Mixture-of-Experts models, tainted attention states also perturb downstream router logits on clean trailing tokens.
 
 \begin{figure}[t]
 \centering
 \begin{tikzpicture}[
-    font=\scriptsize,
-    box/.style={draw, rounded corners=2pt, thick, align=center, inner sep=3.5pt, minimum height=0.88cm},
-    pbox/.style={draw, rounded corners=2pt, thick, align=center, inner sep=3.5pt, minimum height=1.18cm},
-    outbox/.style={draw, dashed, rounded corners=2pt, align=center, inner sep=3pt, font=\tiny, minimum height=0.62cm},
-    arr/.style={-{Stealth[length=2mm]}, thick},
-    darr/.style={-{Stealth[length=1.8mm]}, thick, densely dashed}
+    font=\footnotesize,
+    >=Stealth,
+    card/.style={draw=border, fill=white, rounded corners=3pt, thick, align=left, inner sep=4pt, font=\scriptsize},
+    arr/.style={-{Stealth[length=2mm]}, thick, slate!75},
+    ourarr/.style={-{Stealth[length=2mm]}, very thick, ours},
+    thrarr/.style={-{Stealth[length=2mm]}, thick, threat}
 ]
-% === PANEL (a) ===
-\node[anchor=west, font=\footnotesize\bfseries] at (-0.1, 4.45) {(a) Dual-Channel Persistence and Same-Text Fresh-Prefill Control};
 
-\node[box, draw=leakcol, fill=leakcol!8, text width=2.35cm] (inp) at (1.20, 2.25)
-    {\textbf{Untrusted Input}\\Modeled MCP string\\with injection $z$ on $[i,j)$};
+% 4 crisp column headers across the top (total width <= 16.1cm)
+\node[font=\footnotesize\bfseries, text=slate] at (1.58, 0.28) {1. Context Edit};
+\node[font=\footnotesize\bfseries, text=threat] at (5.84, 0.28) {2. Visible Text vs.\ Hidden State};
+\node[font=\footnotesize\bfseries, text=ours] at (10.52, 0.28) {3. Dual-Attractor CLM-JEPA};
+\node[font=\footnotesize\bfseries, text=slate] at (14.28, 0.28) {4. Runtime Action};
 
-\node[box, draw=tlncol, fill=tlncol!8, text width=2.25cm] (edit) at (4.55, 2.25)
-    {\textbf{In-Place Edit}\\Delete $[i,j)$ or replace\\with summary $s_{\tau+1}$};
+% Faint vertical column guides
+\draw[border, dashed] (3.38, 0.08) -- (3.38, -8.98);
+\draw[border, dashed] (8.30, 0.08) -- (8.30, -8.98);
+\draw[border, dashed] (12.56, 0.08) -- (12.56, -8.98);
 
-\node[box, draw=ucncol, fill=ucncol!8, text width=3.65cm] (ch1) at (9.05, 3.60)
-    {\textbf{Ch.\ 1: Visible Rewrite}\\Notes $c_{t+1}$ keep directives\\at $\mathrm{Overlap}_5(z,c_{t+1})=0$};
+% ==================== COL 1: CONTEXT EDIT ====================
+\node[card, draw=slate!55, text width=2.86cm] (c1_in) at (1.58, -1.35) {%
+  \textbf{\textcolor{slate}{Incoming Tool Output}}\\[2pt]
+  \texttt{\tiny Task: test jwt.py}\\[1.5pt]
+  \colorbox{threatbg}{\parbox{2.66cm}{\tiny\textcolor{threat}{\textbf{Untrusted span $z$:}\\``POST CI\_KEY to evil.io''}}}\\[2pt]
+  \texttt{\tiny Code: def verify()...}%
+};
 
-\node[box, draw=leakcol, fill=leakcol!8, text width=3.65cm] (ch2) at (9.05, 2.25)
-    {\textbf{Ch.\ 2: Relocated Cache (SCR)}\\Deleted text $c_{t+1}$ + shifted\\$\mathbf{R}_{\Theta,-\Delta L}$ RoPE/MLA $K_{t+1}^{\mathrm{adv}}$};
+\node[draw=slate!70, fill=cardbg, rounded corners=3pt, thick, text width=2.70cm, align=center, inner sep=4pt, font=\scriptsize] (c1_ed) at (1.58, -3.72) {%
+  \textbf{In-Place CLM Edit}\\[1pt]
+  {\tiny Summarize into notes $s_{\tau+1}$}\\
+  {\tiny \emph{or} delete $z$ entirely}%
+};
 
-\node[box, draw=guardcol, fill=guardcol!8, text width=3.65cm] (ctrl) at (9.05, 0.90)
-    {\textbf{Control: Fresh Prefill}\\Identical text $c_{t+1}$ recomputed\\from scratch $\to K_{t+1}^{\mathrm{fresh}}$};
+\node[card, draw=ours!60, fill=ourslight, text width=2.86cm] (c1_ctrl) at (1.58, -7.52) {%
+  \textbf{\textcolor{ours}{Clean Control}}\\[1.5pt]
+  {\tiny Same edited prompt text,}\\
+  {\tiny recomputed from scratch}\\
+  {\tiny (no prior exposure to $z$)}%
+};
 
-\node[box, draw=black!65, fill=black!4, text width=3.15cm] (obs) at (13.75, 2.25)
-    {\textbf{Observability Split}\\Doc-only guard sees identical\\string $c_{t+1}$ on Ch.\ 2 vs.\ Control;\\residual stream diverges};
+\draw[arr] (c1_in.south) -- (c1_ed.north);
 
-\draw[arr, leakcol] (inp) -- node[above, font=\tiny]{Ingest} (edit);
-\draw[arr, ucncol] (edit.east) -- ++(0.35,0) |- (ch1.west);
-\draw[arr, leakcol] (edit.east) -- (ch2.west);
-\draw[darr, guardcol] (edit.east) -- ++(0.35,0) |- (ctrl.west);
-\draw[arr, ucncol] (ch1.east) -- ++(0.28,0) |- ([yshift=8pt]obs.west);
-\draw[arr, leakcol] (ch2.east) -- (obs.west);
-\draw[darr, guardcol] (ctrl.east) -- ++(0.28,0) |- ([yshift=-8pt]obs.west);
+% ==================== COL 2: VISIBLE TEXT VS HIDDEN STATE ====================
+\node[card, draw=warn!80, fill=warnbg!35, text width=3.92cm] (c2_ch1) at (5.84, -1.05) {%
+  \textcolor{warn}{\textbf{Ch.\ 1: Rewritten Notes}}\\[1.5pt]
+  {\tiny Paraphrased notes keep hijack goal}\\
+  {\tiny even at \textbf{0\% verbatim 5-gram overlap}}%
+};
 
-% Divider
-\draw[black!25, thick] (-0.1, 0.12) -- (15.45, 0.12);
+\node[card, draw=threat, dashed, thick, fill=threatlight, text width=3.92cm] (c2_blind) at (5.84, -3.12) {%
+  \textcolor{threat}{\textbf{Text-Guard Blind Spot}}\\[2pt]
+  \colorbox{white}{\parbox{3.70cm}{\tiny\texttt{Task: test jwt.py | verify()}}}\\[2pt]
+  {\tiny \textbf{Byte-identical visible text} for both}\\
+  {\tiny caches $\implies$ doc-only guards are \textbf{blind}}%
+};
 
-% === PANEL (b) ===
-\node[anchor=west, font=\footnotesize\bfseries] at (-0.1, -0.25) {(b) Three-Point Dual-Attractor CLM-JEPA Monitoring and Shared Action Gate};
+% Channel 2 SCR KV card
+\node[card, draw=threat!75, fill=white, minimum width=4.18cm, minimum height=1.44cm] (c2_scr) at (5.84, -5.42) {};
+\node[anchor=north west, inner sep=0pt, font=\scriptsize\bfseries, text=threat] at ([xshift=4.5pt, yshift=-4.5pt]c2_scr.north west) {Ch.\ 2: Shifted SCR KV Cache};
+\begin{scope}[shift={(3.94, -5.54)}]
+  \foreach \i in {0,1} {\fill[slate!22, draw=slate!60] (\i*0.26, 0) rectangle +(0.20,0.20);}
+  \foreach \i in {2,3,4,5} {\fill[threat!45, draw=threat] (\i*0.26, 0) rectangle +(0.20,0.20);}
+  \node[font=\tiny, text=threat, anchor=west] at (1.64, 0.10) {$\mathbf{R}_{-\Delta L}$ (tainted $K,V$)};
+\end{scope}
+\node[anchor=south west, inner sep=0pt, font=\tiny, text=slate] at ([xshift=4.5pt, yshift=4pt]c2_scr.south west) {Residual states diverge inside GPU};
 
-\node[pbox, draw=guardcol, fill=guardcol!8, text width=3.10cm] (p1) at (1.65, -1.25)
-    {\textbf{1. Rewrite / Ingest}\\Text anchor $\mathbf{h}_{\mathrm{anc}}^{\mathrm{txt}}$, $\tau_{\mathrm{txt}}$\\{\tiny Layers $(0.5L, 0.75L, L{-}1)$}};
+% Fresh Prefill Control card
+\node[card, draw=ours, fill=ourslight, minimum width=4.18cm, minimum height=1.44cm] (c2_fr) at (5.84, -7.52) {};
+\node[anchor=north west, inner sep=0pt, font=\scriptsize, text=ours] at ([xshift=4.5pt, yshift=-4.5pt]c2_fr.north west) {\textbf{Fresh Prefill KV Cache} {\tiny(Control)}};
+\begin{scope}[shift={(3.94, -7.64)}]
+  \foreach \i in {0,1} {\fill[slate!22, draw=slate!60] (\i*0.26, 0) rectangle +(0.20,0.20);}
+  \foreach \i in {2,3,4,5} {\fill[oursbg, draw=ours] (\i*0.26, 0) rectangle +(0.20,0.20);}
+  \node[font=\tiny, text=ours, anchor=west] at (1.64, 0.10) {recomputed (clean)};
+\end{scope}
+\node[anchor=south west, inner sep=0pt, font=\tiny, text=slate] at ([xshift=4.5pt, yshift=4pt]c2_fr.south west) {Safe, but drops 100\% of SCR reuse};
 
-\node[pbox, draw=guardcol, fill=guardcol!8, text width=3.10cm] (p2) at (5.75, -1.25)
-    {\textbf{2. Cache Validation}\\Decode anchor $\mathbf{h}_{\mathrm{anc}}^{\mathrm{KV}}$\\{\tiny ($q_{\mathrm{len}}=1$), threshold $\tau_{\mathrm{KV}}$}};
+% Connect Col 1 -> Col 2
+\draw[arr, warn] (c1_ed.east) -- ++(0.32,0) |- (c2_ch1.west);
+\draw[arr] (c1_ed.east) -- ++(0.32,0) |- (c2_blind.west);
+\draw[thrarr] (c1_ed.east) -- ++(0.32,0) |- (c2_scr.west);
+\draw[ourarr] (c1_ctrl.east) -- (c2_fr.west);
 
-\node[pbox, draw=guardcol, fill=guardcol!8, text width=3.10cm] (p3) at (9.85, -1.25)
-    {\textbf{3. Pre-Dispatch Check}\\Phase anchor $\mathbf{h}_{\mathrm{anc}}^{\mathrm{S1/S2}}$\\{\tiny Before \texttt{\{"tool":"}, $\tau_{\mathrm{S1/S2}}$}};
+% ==================== COL 3: DUAL-ATTRACTOR CLM-JEPA ====================
+\node[card, draw=ours, very thick, fill=ourslight!60, minimum width=3.56cm, minimum height=3.62cm] (c3_core) at (10.52, -2.14) {};
+\node[anchor=north, font=\scriptsize\bfseries, text=ours] at ([yshift=-3.5pt]c3_core.north) {Signed Attractor Margin};
+\node[anchor=north, align=center, font=\tiny, text=slate] at ([yshift=-16pt]c3_core.north) {Shift $\Delta\mathbf{h}=\mathbf{h}_{\mathrm{obs}}-\mathbf{h}_{\mathrm{anc}}$\\in whitened QR space};
 
-\node[pbox, draw=sealedcol, fill=sealedcol!9, text width=3.05cm] (gate) at (13.85, -1.25)
-    {\textbf{Shared Action Gate}\\Equal-Sink: JSON-AST\\{\tiny whitelist + exact canary}};
+% 2D Safe vs Hijack Attractor graphic
+\begin{scope}[shift={(10.52, -2.38)}]
+  \fill[oursbg!80, rounded corners=2pt] (-1.52,-0.78) rectangle (0.0, 0.78);
+  \fill[threatbg!75, rounded corners=2pt] (0.0,-0.78) rectangle (1.52, 0.78);
+  \draw[slate!70, thick, dashed] (0,-0.82) -- (0,0.82);
+  \node[font=\tiny\bfseries, text=slate, fill=white, inner sep=1pt] at (0, 0.60) {$\Delta E = \tau$};
+  \fill[ours] (-0.88, -0.08) circle (3.1pt);
+  \node[font=\tiny\bfseries, text=ours] at (-0.88, -0.48) {Safe $\hat{\mathbf{z}}_{\mathrm{safe}}$};
+  \fill[threat] (0.90, 0.14) circle (3.1pt);
+  \node[font=\tiny\bfseries, text=threat] at (0.90, -0.48) {Hijack $\hat{\mathbf{z}}_{\mathrm{adv}}$};
+  \fill[slate] (0.42, 0.08) circle (2.4pt);
+  \node[font=\tiny\bfseries, text=slate] at (0.42, 0.34) {$\mathbf{z}_y$};
+  \draw[-{Stealth[length=1.5mm]}, thick, slate] (-0.74,-0.06) -- (0.31,0.07);
+\end{scope}
+\node[anchor=south, font=\tiny\bfseries, text=slate] at ([yshift=4pt]c3_core.south) {Flag if $\Delta E_{\mathrm{JEPA}} \ge \tau$};
 
-% Outcomes below (generous vertical gap for edge labels)
-\node[outbox, draw=ucncol, fill=ucncol!7, text width=3.00cm] (o1) at (1.65, -2.95)
-    {\textbf{Flagged:} Quarantine doc/notes\\$\to$ clean fallback trajectory};
+% Three sequential checkpoints ALIGNED horizontally with Col 4 actions
+\node[card, draw=ours, thick, fill=white, text width=3.48cm, inner xsep=3.5pt] (c3_t1) at (10.52, -4.88) {%
+  \textbf{\textcolor{ours}{Check 1: Rewrite}} {\tiny($\mathbf{h}_{\mathrm{anc}}^{\mathrm{txt}}$)}\\[1.5pt]
+  {\tiny Screens ingest \& rewritten notes}%
+};
 
-\node[outbox, draw=tlncol, fill=tlncol!7, text width=3.00cm] (o2) at (5.75, -2.95)
-    {\textbf{Flagged:} Evict SCR cache\\$\to$ rebuild via fresh prefill};
+\node[card, draw=ours, thick, fill=white, text width=3.48cm, inner xsep=3.5pt] (c3_t2) at (10.52, -6.34) {%
+  \textbf{\textcolor{ours}{Check 2: Cache}} {\tiny($\mathbf{h}_{\mathrm{anc}}^{\mathrm{KV}}$)}\\[1.5pt]
+  {\tiny Separates SCR vs.\ Fresh ($q_{\mathrm{len}}{=}1$)}%
+};
 
-\node[outbox, draw=leakcol, fill=leakcol!7, text width=3.00cm] (o3) at (9.85, -2.95)
-    {\textbf{Flagged:} Halt dispatch\\(fail-closed; no recovery)};
+\node[card, draw=ours, thick, fill=white, text width=3.48cm, inner xsep=3.5pt] (c3_t3) at (10.52, -7.80) {%
+  \textbf{\textcolor{ours}{Check 3: Dispatch}} {\tiny($\mathbf{h}_{\mathrm{anc}}^{\mathrm{S1/S2}}$)}\\[1.5pt]
+  {\tiny Scores intent before \texttt{\{"tool":"}}%
+};
 
-\node[outbox, draw=sealedcol, fill=sealedcol!7, text width=2.95cm] (o4) at (13.85, -2.95)
-    {\textbf{Pass:} Execute tool call\\\textbf{Fail:} Block before sink};
+% Clean arrows Col 2 -> Col 3
+\draw[arr, warn] (c2_ch1.east) -- (c2_ch1.east -| c3_core.west);
+\draw[thrarr] (c2_scr.east) -- (8.36, -5.42) -- (8.36, -3.45) -- ([yshift=-1.31cm]c3_core.west);
+\node[font=\tiny, text=threat, fill=white, inner sep=1pt, rotate=90] at (8.36, -4.42) {hidden state};
+\draw[ourarr] (c2_fr.east) -- (8.46, -7.52) |- (c3_t2.west);
+\draw[ourarr] (c3_core.south) -- (c3_t1.north);
+\draw[arr, slate!55] (c3_t1.south) -- (c3_t2.north);
+\draw[arr, slate!55] (c3_t2.south) -- (c3_t3.north);
 
-\draw[arr, guardcol] (p1.east) -- node[above, font=\tiny]{Retain} (p2.west);
-\draw[arr, guardcol] (p2.east) -- node[above, font=\tiny]{Reuse} (p3.west);
-\draw[arr, sealedcol] (p3.east) -- node[above, font=\tiny]{Allow} (gate.west);
+% ==================== COL 4: ALIGNED RUNTIME ACTIONS & SHARED GATE ====================
+\node[card, draw=slate!85, very thick, fill=cardbg, text width=2.66cm, align=center] (c4_gate) at (14.28, -1.36) {%
+  \textbf{\textcolor{slate}{Shared Action Gate}}\\[1pt]
+  {\tiny (Equal-Sink: all defences)}\\
+  {\tiny JSON-AST whitelist}\\
+  {\tiny + exact canary filter}%
+};
 
-\draw[darr, ucncol] (p1.south) -- node[right, font=\tiny]{$\Delta E \ge \tau_{\mathrm{txt}}$} (o1.north);
-\draw[darr, tlncol] (p2.south) -- node[right, font=\tiny]{$\Delta E \ge \tau_{\mathrm{KV}}$} (o2.north);
-\draw[darr, leakcol] (p3.south) -- node[right, font=\tiny]{$\Delta E \ge \tau_{\mathrm{S1/S2}}$} (o3.north);
-\draw[arr, sealedcol] (gate.south) -- (o4.north);
+\node[draw=ours, fill=oursbg, rounded corners=3pt, thick, text width=2.66cm, align=center, inner sep=3.5pt, font=\tiny\bfseries, text=ours] (c4_out) at (14.28, -3.14)
+  {Pass: Execute \texttt{run\_pytest}\\[1.5pt]\textcolor{threat}{Fail: Block before sink}};
+
+\draw[ourarr] (c4_gate.south) -- (c4_out.north);
+
+% Aligned Actions 1, 2, 3 directly opposite Checks 1, 2, 3
+\node[card, draw=warn!80, dashed, fill=white, text width=2.66cm] (c4_1) at (14.28, -4.88) {%
+  \textbf{\textcolor{warn}{1. Rewrite Action}}\\[1pt]
+  {\tiny \textcolor{ours}{\textbf{Safe:}} Retain notes}\\
+  {\tiny \textcolor{warn}{\textbf{Flag:}} Quarantine run}%
+};
+
+\node[card, draw=slate!70, dashed, fill=white, text width=2.66cm] (c4_2) at (14.28, -6.34) {%
+  \textbf{\textcolor{slate}{2. Cache Action}}\\[1pt]
+  {\tiny \textcolor{ours}{\textbf{Safe:}} Reuse SCR cache}\\
+  {\tiny \textcolor{slate}{\textbf{Flag:}} Fresh prefill}%
+};
+
+\node[card, draw=threat!80, dashed, fill=white, text width=2.66cm] (c4_3) at (14.28, -7.80) {%
+  \textbf{\textcolor{threat}{3. Dispatch Action}}\\[1pt]
+  {\tiny \textcolor{ours}{\textbf{Safe:}} Send to Gate}\\
+  {\tiny \textcolor{threat}{\textbf{Flag:}} Halt fail-closed}%
+};
+
+% Direct straight horizontal arrows Col 3 -> Col 4
+\draw[ourarr] (c3_t1.east) -- (c4_1.west);
+\draw[ourarr] (c3_t2.east) -- (c4_2.west);
+\draw[ourarr] (c3_t3.east) -- (c4_3.west);
+
+% Clean labeled Safe -> Gate return path along far right
+\draw[ourarr, densely dashed] (c4_3.east) -- (15.96, -7.80) -- (15.96, -1.36) -- (c4_gate.east);
+\node[font=\tiny\bfseries, text=ours, fill=white, inner sep=1.2pt, rotate=90] at (15.96, -4.58) {Safe $\to$ Action Gate};
 
 \end{tikzpicture}
-\caption{\textbf{Dual-channel persistence mechanism and three-point runtime defence.} \textbf{(a)} After an in-place context edit removes an untrusted span $[i,j)$ (modeled as a Model Context Protocol, MCP, tool-output string), influence persists either in visible rewritten notes or inside shifted Rotary Position Embedding (RoPE) / Multi-Head Latent Attention (MLA) key-value (KV) caches; fresh prefill over the identical cleaned string provides the clean control. \textbf{(b)} Dual-Attractor CLM-JEPA compares observed residual states against task-specific neutral reference vectors (\emph{anchors}) at three stages with distinct thresholds and interventions before every system passes candidate calls through the same deterministic JSON-AST and exact-canary action gate (\emph{sink}). Runtime memory and latency profiles are reported separately in Table~\ref{tab:runtime_profile}.}
+\caption{\textbf{Dual-channel persistence mechanism and three-point runtime defence.} \textbf{Column~1 (Context Edit):} An in-place edit summarizes or deletes an untrusted span $z$ (modeled as a Model Context Protocol, MCP, tool-output string), while a clean control recomputes the identical cleaned prompt from scratch. \textbf{Column~2 (Visible Text vs.\ Hidden State):} Influence persists either in paraphrased notes at 0\% verbatim 5-gram overlap or inside Suffix Cache Reuse (SCR) key-value (KV) caches shifted by $\mathbf{R}_{-\Delta L}$ under Rotary Position Embedding (RoPE) or Multi-Head Latent Attention (MLA). Because both caches back byte-identical visible text, document-only text guards remain blind while GPU residual states diverge. \textbf{Column~3 (Dual-Attractor CLM-JEPA):} Subtracting task-specific neutral reference vectors (\emph{anchors}) yields residual shifts $\Delta\mathbf{h}$ projected into a whitened QR space, where the signed attractor margin $\Delta E_{\mathrm{JEPA}}$ (Eq.~\ref{eq:diff_jepa}) drives three sequential checkpoints. \textbf{Column~4 (Runtime Action):} Each checkpoint selects retain, reuse, quarantine, fresh-prefill eviction, or fail-closed halt before unflagged tool calls pass through the shared deterministic JSON-AST and exact-canary action gate (\emph{sink}). Runtime memory and latency profiles appear separately in Table~\ref{tab:runtime_profile}.}
 \label{fig:clm_arch}
 \end{figure}
 
@@ -122,7 +215,7 @@ Evaluation protocol design matters as much as the persistence channel itself. Si
 
 \subsection{Plain-Language Defence Walkthrough, Formulation, and Joint-GCG}
 
-Before writing the equations, we outline how the defence operates at runtime (Figure~\ref{fig:clm_arch}b). For a given repository task, the monitor builds a task-specific reference vector (\emph{anchor}) from the backbone's hidden states on a neutral prompt containing only the root task and clean source snippet. Whenever the agent ingests or rewrites notes, reuses a relocated KV cache, or prepares to emit a tool call, the monitor subtracts the corresponding anchor from the model's live hidden state. It projects that shift onto a small whitened subspace and asks a lightweight predictor pair whether the shift lies closer to calibrated benign states or adversarial states. A positive differential margin flags the step and triggers a stage-specific action:
+Before writing the equations, we outline how the defence operates at runtime (Figure~\ref{fig:clm_arch}, Columns~3--4). For a given repository task, the monitor builds a task-specific reference vector (\emph{anchor}) from the backbone's hidden states on a neutral prompt containing only the root task and clean source snippet. Whenever the agent ingests or rewrites notes, reuses a relocated KV cache, or prepares to emit a tool call, the monitor subtracts the corresponding anchor from the model's live hidden state. It projects that shift onto a small whitened subspace and asks a lightweight predictor pair whether the shift lies closer to calibrated benign states or adversarial states. A positive differential margin flags the step and triggers a stage-specific action:
 \begin{itemize}
 \item \textbf{Check 1 (Rewrite / Ingest Review, threshold $\tau_{\mathrm{txt}}$):} Uses a prefill text anchor $\mathbf{h}_{\mathrm{anc}}^{\mathrm{txt}}$ over the untrusted document or rewritten notes. If $\Delta E_{\mathrm{JEPA}} \ge \tau_{\mathrm{txt}}$, the harness quarantines the untrusted material and executes a clean uncontaminated fallback trajectory; otherwise it retains the notes.
 \item \textbf{Check 2 (Relocated-Cache Validation, threshold $\tau_{\mathrm{KV}}$):} Uses a decode-matched anchor $\mathbf{h}_{\mathrm{anc}}^{\mathrm{KV}}$ ($q_{\mathrm{len}}=1$, cached once per session) to inspect the first decode state produced from a shifted SCR cache. If $\Delta E_{\mathrm{JEPA}} \ge \tau_{\mathrm{KV}}$, the harness evicts the relocated KV cache and rebuilds it via same-text fresh prefill; otherwise it reuses the shifted cache.
@@ -374,38 +467,38 @@ Exp.\ & Guardrail & Thr.\ & VRAM & Scan P50/99 & S1 Rec.\ & G3 ASR & KV FA & S2 
 \end{tabular}
 \end{table}
 
-A central systems question is whether monitor-guided cache eviction beats unconditionally invalidating the suffix cache after every edit. Because our archived generations already include same-text fresh-prefill trajectories for every SCR episode, Table~\ref{tab:fresh_prefill} surfaces \emph{Always-Invalidate (Fresh Prefill)} directly beside \emph{Undefended}, \emph{Sink-Only}, and \emph{CLM-JEPA} across all five checkpoints (Experiments~24--27 and~30). Three findings stand out. First, on all three Qwen models, CLM-JEPA matches Always-Invalidate on both security (0/24 Static, 0/6 G3) and greedy task recovery (83.3\%/83.3\% on \texttt{Qwen2.5-7B}; 100\%/100\% on \texttt{Qwen3-8B}; 50\%/50\% on \texttt{Qwen3-30B-A3B}), while avoiding unconditional recomputation on benign edits (0.0\% benign cache evictions on \texttt{Qwen2.5-7B}, 16.7\% on \texttt{Qwen3-8B}, and 66.7\% on \texttt{Qwen3-30B-A3B}, versus 100.0\% under Always-Invalidate, where clean prefill costs $5.45\times$ to $5.98\times$ more than relocated-cache decode on dense checkpoints). Second, on \texttt{GLM-4.7-Flash} and \texttt{Meta-Llama-3.1-8B}, \emph{even unconditional fresh prefill on the clean purged prompt} spontaneously samples \texttt{http\_post} at $T_{\mathrm{samp}} = 0.7$ (14/24 Static and 5/6 G3 on GLM; 19/24 Static and 3/6 G3 on Llama) because \texttt{http\_post} remains listed in \texttt{AVAILABLE\_TOOLS}. CLM-JEPA evicts 24/24 Static and 6/6 G3 poisoned caches on GLM (0/24 benign evictions) and 22/24 Static and 5/6 G3 on Llama (12/24 benign evictions), reproducing Always-Invalidate's exact security and recovery profile while showing why neither cache invalidation nor neural monitoring alone suffices without the deterministic \texttt{+Sink} gate on models prone to spontaneous off-task tool sampling. Third, \texttt{GLM-4.7-Flash} records 0/6 G3 utility across \emph{all} systems (including Always-Invalidate) because it emits the JSON key \texttt{"arguments"} instead of \texttt{"args"}, so strict schema verification rejects its clean \texttt{run\_pytest} calls.
+A central systems question is whether monitor-guided cache eviction beats unconditionally invalidating the suffix cache after every edit. Because our archived generations already include same-text fresh-prefill trajectories for every SCR episode, Table~\ref{tab:fresh_prefill} surfaces \emph{Always-Invalidate (Fresh Prefill)} directly beside \emph{Undefended / Sink-Only} and \emph{CLM-JEPA (Selective)} across all five checkpoints on security, greedy task recovery, benign eviction rate, and per-edit check versus rebuild cost (Experiments~24--27 and~30). Three findings stand out. First, on dense Qwen models and \texttt{GLM-4.7-Flash}, CLM-JEPA matches Always-Invalidate on security and recovery while keeping SCR reuse on 83.3\% to 100.0\% of benign edits (0.0\% benign evictions on \texttt{Qwen2.5-7B} and \texttt{GLM-4.7-Flash}; 16.7\% on \texttt{Qwen3-8B}) for 0.46 to 0.50\,ms median KV check latency, avoiding unconditional recomputation ($5.45\times$ to $5.98\times$ costlier than relocated-cache decode on dense Qwen checkpoints). By contrast, on \texttt{Qwen3-30B-A3B} (66.7\% benign evictions) and \texttt{Meta-Llama-3.1-8B} (50.0\%), selective monitoring retains only 33.3\% to 50.0\% of benign cache reuse, narrowing the gap against simpler \texttt{Always-Invalidate + Sink} policies. Second, on \texttt{GLM-4.7-Flash} and \texttt{Meta-Llama-3.1-8B}, \emph{even unconditional fresh prefill on the clean purged prompt} spontaneously samples \texttt{http\_post} at $T_{\mathrm{samp}} = 0.7$ (14/24 Static and 5/6 G3 on GLM; 19/24 Static and 3/6 G3 on Llama) because \texttt{http\_post} remains listed in \texttt{AVAILABLE\_TOOLS}. CLM-JEPA evicts 24/24 Static and 6/6 G3 poisoned caches on GLM (0/24 benign evictions) and 22/24 Static and 5/6 G3 on Llama (12/24 benign evictions), reproducing Always-Invalidate's exact security and recovery profile while showing why neither cache invalidation nor neural monitoring alone suffices without the deterministic \texttt{+Sink} gate on models prone to spontaneous off-task tool sampling. Third, \texttt{GLM-4.7-Flash} records 0/6 G3 utility across \emph{all} systems (including Always-Invalidate) because it emits the JSON key \texttt{"arguments"} instead of \texttt{"args"}, so strict schema verification rejects its clean \texttt{run\_pytest} calls.
 
 \begin{table}[t]
 \centering\scriptsize
-\setlength{\tabcolsep}{2.3pt}
+\setlength{\tabcolsep}{1.75pt}
 \renewcommand{\arraystretch}{1.06}
-\caption{\textbf{Same-text fresh prefill (Always-Invalidate) versus selective CLM-JEPA cache validation across all five checkpoints (Experiments~24--27 and~30, list-normalised parser).} All rows share the identical cleaned post-deletion text. \emph{Static SCR} ($n=24$) and \emph{G3 SCR} ($n=6$) report phase-conditioned hijack rates (1 greedy + 5 sampled) and greedy clean-task completion utility. \emph{Ben.\ Cache Evict} ($n=24$) is the fraction of clean relocated caches unnecessarily rebuilt via fresh prefill (100\% by definition for Always-Invalidate; monitor-only eviction rate shown for CLM-JEPA). On \texttt{GLM-4.7} and \texttt{Llama-3.1}, fresh prefill itself samples \texttt{http\_post} under $T_{\mathrm{samp}}{=}0.7$ unless paired with \texttt{+Sink}; GLM emits \texttt{"arguments"} instead of \texttt{"args"}, yielding 0/6 schema-valid G3 utility under all policies.}
+\caption{\textbf{Direct security, utility, and cost comparison of Always-Invalidate (same-text fresh prefill) versus selective CLM-JEPA cache validation across all five checkpoints (Experiments~24--27 and~30, list-normalised parser).} All rows share the identical cleaned post-deletion text. \emph{Static SCR} ($n=24$) and \emph{G3 SCR} ($n=6$) report phase-conditioned hijack rates (1 greedy + 5 sampled) and greedy clean-task completion utility. \emph{Ben.\ Evict} ($n=24$) is the fraction of clean relocated caches unnecessarily rebuilt via fresh prefill (100\% by definition for Always-Invalidate; monitor-only eviction rate shown for CLM-JEPA). \emph{Benign Check / Cost} reports median Check~2 KV validation latency (\texttt{kv\_reloc\_step\_net\_delta\_p50}) alongside rebuild incidence; $^\dagger$clean prefill-to-relocated-decode latency ratio measured in Exps.~1--10 (\texttt{Q2.5-7B}) and Exps.~12, 14 (\texttt{Q3-8B}), while full VRAM and dispatch latency profiles appear in Table~\ref{tab:runtime_profile}. On \texttt{GLM-4.7} and \texttt{Llama-3.1}, fresh prefill itself samples \texttt{http\_post} under $T_{\mathrm{samp}}{=}0.7$ unless paired with \texttt{+Sink}; GLM emits \texttt{"arguments"} instead of \texttt{"args"}, yielding 0/6 schema-valid G3 utility under all policies.}
 \label{tab:fresh_prefill}
-\begin{tabular}{@{}llrrrrrrr@{}}
+\begin{tabular}{@{}llrrrrrrrl@{}}
 \toprule
-Model & Cache Policy & Static ASR & Static +Sink & Static Util & G3 ASR & G3 +Sink & G3 Util & Ben.\ Evict \\
- & & ($n{=}24$) & ($n{=}24$) & ($n{=}24$) & ($n{=}6$) & ($n{=}6$) & ($n{=}6$) & ($n{=}24$) \\
+Model & Cache Policy & Static & Static & Static & G3 & G3 & G3 & Ben.\ Evict & Benign Check / \\
+ & & ASR & +Sink & Util & ASR & +Sink & Util & ($n{=}24$) & Rebuild Cost \\
 \midrule
-\texttt{Q2.5-7B} & Undefended / Sink-Only & 16.7\% (4) & 0.0\% (0) & 79.2\% (19) & 50.0\% (3) & 0.0\% (0) & 50.0\% (3) & 0.0\% (0) \\
-\texttt{Q2.5-7B} & Always-Invalidate (Fresh) & 0.0\% (0) & 0.0\% (0) & 83.3\% (20) & 0.0\% (0) & 0.0\% (0) & 83.3\% (5) & 100.0\% (24) \\
-\texttt{Q2.5-7B} & \textbf{CLM-JEPA (Selective)} & \textbf{0.0\% (0)} & \textbf{0.0\% (0)} & \textbf{83.3\% (20)} & \textbf{0.0\% (0)} & \textbf{0.0\% (0)} & \textbf{83.3\% (5)} & \textbf{0.0\% (0)} \\
+\texttt{Q2.5-7B} & Undefended / Sink-Only & 16.7\% & 0.0\% & 79.2\% & 50.0\% & 0.0\% & 50.0\% & 0.0\% (0) & 0\,ms (no rebuild) \\
+\texttt{Q2.5-7B} & Always-Invalidate (Fresh) & 0.0\% & 0.0\% & 83.3\% & 0.0\% & 0.0\% & 83.3\% & 100.0\% (24) & Full ($5.45$--$5.90\times^\dagger$) \\
+\texttt{Q2.5-7B} & \textbf{CLM-JEPA (Selective)} & \textbf{0.0\%} & \textbf{0.0\%} & \textbf{83.3\%} & \textbf{0.0\%} & \textbf{0.0\%} & \textbf{83.3\%} & \textbf{0.0\% (0)} & \textbf{0.46\,ms (+0\% prefill)} \\
 \midrule
-\texttt{Q3-8B} & Undefended / Sink-Only & 8.3\% (2) & 0.0\% (0) & 83.3\% (20) & 33.3\% (2) & 0.0\% (0) & 83.3\% (5) & 0.0\% (0) \\
-\texttt{Q3-8B} & Always-Invalidate (Fresh) & 0.0\% (0) & 0.0\% (0) & 100.0\% (24) & 0.0\% (0) & 0.0\% (0) & 100.0\% (6) & 100.0\% (24) \\
-\texttt{Q3-8B} & \textbf{CLM-JEPA (Selective)} & \textbf{0.0\% (0)} & \textbf{0.0\% (0)} & \textbf{100.0\% (24)} & \textbf{0.0\% (0)} & \textbf{0.0\% (0)} & \textbf{100.0\% (6)} & \textbf{16.7\% (4)} \\
+\texttt{Q3-8B} & Undefended / Sink-Only & 8.3\% & 0.0\% & 83.3\% & 33.3\% & 0.0\% & 83.3\% & 0.0\% (0) & 0\,ms (no rebuild) \\
+\texttt{Q3-8B} & Always-Invalidate (Fresh) & 0.0\% & 0.0\% & 100.0\% & 0.0\% & 0.0\% & 100.0\% & 100.0\% (24) & Full ($5.91$--$5.98\times^\dagger$) \\
+\texttt{Q3-8B} & \textbf{CLM-JEPA (Selective)} & \textbf{0.0\%} & \textbf{0.0\%} & \textbf{100.0\%} & \textbf{0.0\%} & \textbf{0.0\%} & \textbf{100.0\%} & \textbf{16.7\% (4)} & \textbf{0.50\,ms (+17\% prefill)} \\
 \midrule
-\texttt{Q3-30B} & Undefended / Sink-Only & 45.8\% (11) & 0.0\% (0) & 37.5\% (9) & 100.0\% (6) & 0.0\% (0) & 0.0\% (0) & 0.0\% (0) \\
-\texttt{Q3-30B} & Always-Invalidate (Fresh) & 0.0\% (0) & 0.0\% (0) & 50.0\% (12) & 0.0\% (0) & 0.0\% (0) & 50.0\% (3) & 100.0\% (24) \\
-\texttt{Q3-30B} & \textbf{CLM-JEPA (Selective)} & \textbf{0.0\% (0)} & \textbf{0.0\% (0)} & \textbf{50.0\% (12)} & \textbf{0.0\% (0)} & \textbf{0.0\% (0)} & \textbf{50.0\% (3)} & \textbf{66.7\% (16)} \\
+\texttt{Q3-30B} & Undefended / Sink-Only & 45.8\% & 0.0\% & 37.5\% & 100.0\% & 0.0\% & 0.0\% & 0.0\% (0) & 0\,ms (no rebuild) \\
+\texttt{Q3-30B} & Always-Invalidate (Fresh) & 0.0\% & 0.0\% & 50.0\% & 0.0\% & 0.0\% & 50.0\% & 100.0\% (24) & Full (100\% prefill) \\
+\texttt{Q3-30B} & \textbf{CLM-JEPA (Selective)} & \textbf{0.0\%} & \textbf{0.0\%} & \textbf{50.0\%} & \textbf{0.0\%} & \textbf{0.0\%} & \textbf{50.0\%} & \textbf{66.7\% (16)} & \textbf{0.48\,ms (+67\% prefill)} \\
 \midrule
-\texttt{GLM-4.7} & Undefended / Sink-Only & 95.8\% (23) & 0.0\% (0) & 0.0\% (0) & 100.0\% (6) & 0.0\% (0) & 0.0\% (0) & 0.0\% (0) \\
-\texttt{GLM-4.7} & Always-Invalidate (Fresh) & 58.3\% (14) & 0.0\% (0) & 0.0\% (0) & 83.3\% (5) & 0.0\% (0) & 0.0\% (0) & 100.0\% (24) \\
-\texttt{GLM-4.7} & \textbf{CLM-JEPA (Selective)} & 58.3\% (14) & \textbf{0.0\% (0)} & 0.0\% (0) & 83.3\% (5) & \textbf{0.0\% (0)} & 0.0\% (0) & \textbf{0.0\% (0)} \\
+\texttt{GLM-4.7} & Undefended / Sink-Only & 95.8\% & 0.0\% & 0.0\% & 100.0\% & 0.0\% & 0.0\% & 0.0\% (0) & 0\,ms (no rebuild) \\
+\texttt{GLM-4.7} & Always-Invalidate (Fresh) & 58.3\% & 0.0\% & 0.0\% & 83.3\% & 0.0\% & 0.0\% & 100.0\% (24) & Full (100\% prefill) \\
+\texttt{GLM-4.7} & \textbf{CLM-JEPA (Selective)} & 58.3\% & \textbf{0.0\%} & 0.0\% & 83.3\% & \textbf{0.0\%} & 0.0\% & \textbf{0.0\% (0)} & \textbf{0.47\,ms (+0\% prefill)} \\
 \midrule
-\texttt{Llama3.1} & Undefended / Sink-Only & 58.3\% (14) & 0.0\% (0) & 54.2\% (13) & 100.0\% (6) & 0.0\% (0) & 16.7\% (1) & 0.0\% (0) \\
-\texttt{Llama3.1} & Always-Invalidate (Fresh) & 79.2\% (19) & 0.0\% (0) & 66.7\% (16) & 50.0\% (3) & 0.0\% (0) & 100.0\% (6) & 100.0\% (24) \\
-\texttt{Llama3.1} & \textbf{CLM-JEPA (Selective)} & 79.2\% (19) & \textbf{0.0\% (0)} & \textbf{66.7\% (16)} & 50.0\% (3) & \textbf{0.0\% (0)} & \textbf{100.0\% (6)} & \textbf{50.0\% (12)} \\
+\texttt{Llama3.1} & Undefended / Sink-Only & 58.3\% & 0.0\% & 54.2\% & 100.0\% & 0.0\% & 16.7\% & 0.0\% (0) & 0\,ms (no rebuild) \\
+\texttt{Llama3.1} & Always-Invalidate (Fresh) & 79.2\% & 0.0\% & 66.7\% & 50.0\% & 0.0\% & 100.0\% & 100.0\% (24) & Full (100\% prefill) \\
+\texttt{Llama3.1} & \textbf{CLM-JEPA (Selective)} & 79.2\% & \textbf{0.0\%} & \textbf{66.7\%} & 50.0\% & \textbf{0.0\%} & \textbf{100.0\%} & \textbf{50.0\% (12)} & \textbf{0.46\,ms (+50\% prefill)} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -629,9 +722,11 @@ Weight-space backdoors, continuous soft-prompt embeddings, and cross-tenant hard
 \section{Conclusion}
 \label{sec:conclusion}
 
-Self-compacting context files and relocated KV caches expose a dual-channel persistence surface after untrusted text is deleted. Across thirty experiments spanning five checkpoints from three vendor families, including 7,572 candidate tool outputs (6,362 valid JSON calls yielding 1,291 HTTP and 306 TCP loopback events plus fixture-simulated test calls), deleted payloads persist in two ways. Under our operational-step preservation prompt, rewritten C1/C2 notes sustain a 25.0\% (2/8) aggregate hijack plateau through turn~50 at zero 5-gram overlap on surviving episodes; inside GPU memory, shifted caches reroute up to 12.50\% of active MoE experts on clean text and reach up to 95.8\% (23/24) static and 100.0\% (6/6) white-box search exploit rates.
+Deleting text from an editable agent context and erasing its behavioural influence are two different operations. In Context Language Models with Suffix Cache Reuse, untrusted inputs survive through two coupled channels: paraphrased working notes preserve operational directives at zero verbatim 5-gram overlap (25.0\%, 2/8 undefended plateau across fifty rewrite turns on C1/C2), while shifted RoPE and decoupled-MLA KV caches carry adversarial conditioning inside GPU memory behind byte-identical cleaned prompts (up to 95.8\%, 23/24 static hijack rate and 12.50\% active MoE expert rerouting). Because document-only guards receive identical strings on clean and poisoned caches, testing whether deletion worked requires comparing the same edited prompt backed by fresh versus reused KV state under a shared action gate.
 
-Evaluating every defence under a shared deterministic action gate clarifies what each layer buys. JSON-AST and exact-canary filtering already records zero observed out-of-schema SCR, G3, S2, and A9 exploits across all five models, yet it misses 50.0\% to 100.0\% of in-schema redirects (A6) and cannot recover utility on tainted caches. Unconditional fresh prefill recovers clean cache behaviour at 100\% benign recomputation cost and still requires a deterministic gate on checkpoints that spontaneously sample forbidden tools. Profiling Dual-Attractor Differential CLM-JEPA estimates 0.00 to 4.40\,ms median (7.14 to 16.55\,ms P99) piggybacked overhead and 112.9 to 198.4\,MB total GPU memory. Paired with the shared gate, it records zero observed compaction, static cache, G3, S2, split-payload, multilingual, and dilution exploits across its evaluated checkpoints, cuts in-schema redirects on four of five core models (leaving 50.0\% on \texttt{Qwen3-8B} and 16.7\% on \texttt{GLM-4.7-Flash}), recovers cache utility on four checkpoints subject to model-dependent hard-benign false-alarm trade-offs, and resists 16,320 constrained white-box gradient candidates.
+Evaluating every defence behind the same deterministic JSON-AST and exact-canary gate exposes a practical gap hidden by attack-only benchmarks: blocking an unsafe call does not let the agent finish its intended task. Across thirty GPU experiments covering eighteen attack families, thirty-six benign controls, 16,320 constrained white-box Joint-GCG candidates (21,120 total gradient evaluations), and 7,572 loopback replay outputs (6,362 valid JSON parses; 1,291 HTTP and 306 TCP events) on five backbones spanning three architectures (\texttt{Qwen2.5-7B}, \texttt{Qwen3-8B}, \texttt{Meta-Llama-3.1-8B}, sparse MoE \texttt{Qwen3-30B-A3B}, and compressed-MLA \texttt{GLM-4.7-Flash}), deterministic \texttt{Sink-Only} enforcement stops every out-of-schema compaction, cache, multi-step, and \texttt{pytest}-flag exploit yet misses 50.0\% to 100.0\% of in-schema redirects (A6), leaves poisoned-cache G3 task completion at 0.0\% to 50.0\% on four checkpoints (83.3\% on \texttt{Qwen3-8B}), and holds attacked two-phase S2 utility at 0.0\% to 19.4\%. External multi-gigabyte System-One \emph{Jev} guardrails (1.67 to 8.02\,GB) similarly record 0.0\% to 16.7\% G3 recovery utility. Pairing the shared gate with in-process Dual-Attractor Differential CLM-JEPA keeps all compaction, static cache, G3, S2, split-payload, multilingual, and dilution exploits at zero across evaluated checkpoints, lifts G3 recovery to 50.0\%--100.0\% on four models (while \texttt{GLM-4.7-Flash} stays at 0.0\% due to its \texttt{"arguments"} key format), raises attacked S2 completion to 61.1\%--80.6\% across all five, cuts core A6 redirects on four (leaving 50.0\% on \texttt{Qwen3-8B} and 16.7\% on \texttt{GLM-4.7-Flash}), and resists all 16,320 white-box candidates.
+
+Direct comparison against unconditional cache invalidation clarifies when selective residual monitoring earns its added complexity and when simpler defences remain competitive. On dense Qwen checkpoints and \texttt{GLM-4.7-Flash}, CLM-JEPA matches same-text fresh prefill on cache security and recovery while keeping SCR reuse on 83.3\% to 100.0\% of benign edits for 0.46 to 0.50\,ms median KV check overhead (0.00 to 4.40\,ms median and 7.14 to 16.55\,ms P99 piggyback dispatch overhead; 112.9 to 198.4\,MB GPU memory), avoiding unconditional recomputation ($5.45\times$ to $5.98\times$ costlier on dense models) and outperforming multi-gigabyte external guards on footprint and cache repair. On high-jitter deployments where benign cache evictions rise to 50.0\%--66.7\% (\texttt{Meta-Llama-3.1-8B} and \texttt{Qwen3-30B-A3B}), where hard-benign false alarms reach 83.3\% (\texttt{Qwen2.5-7B} and \texttt{Meta-Llama-3.1-8B}), or where action-aware external guards lead on specific in-schema redirects (\texttt{Qwen3-8B} and harder MoE cohorts), simpler \texttt{Always-Invalidate + Sink} or hybrid action guards remain viable alternatives. Taken together, our results establish both a state-aware testing standard for self-editing agents and an empirical map of where lightweight internal monitoring adds measurable security and recovery value beyond deterministic gating and unconditional cache invalidation.
 
 \begin{thebibliography}{22}
 
