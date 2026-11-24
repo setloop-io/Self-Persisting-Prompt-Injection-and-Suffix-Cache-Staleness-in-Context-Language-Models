@@ -1,0 +1,75 @@
+\pdfoutput=1
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{times}
+\renewcommand{\ttdefault}{cmtt}
+\usepackage{microtype}
+\usepackage[numbers,square,comma,sort&compress]{natbib}
+\usepackage{amsmath,amsthm,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{flafter}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.7}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.8}
+\makeatletter
+\setlength{\@fptop}{0pt}
+\setlength{\@fpsep}{12pt plus 1fil}
+\setlength{\@fpbot}{0pt plus 1fil}
+\makeatother
+\setlength{\textfloatsep}{14pt plus 2pt minus 4pt}
+\setlength{\floatsep}{12pt plus 2pt minus 2pt}
+\setlength{\emergencystretch}{1.5em}
+
+\definecolor{tlncol}{HTML}{1F6F8B}
+\definecolor{ucncol}{HTML}{8B3A1F}
+\definecolor{leakcol}{HTML}{B00020}
+\definecolor{guardcol}{HTML}{1E7D32}
+\definecolor{sealedcol}{HTML}{5B2C91}
+
+\PassOptionsToPackage{hyphens}{url}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\def\UrlBreaks{\do\/\do\_\do\-\do\.}
+\renewcommand\UrlFont{\small\ttfamily}
+\Urlmuskip=0mu\relax
+\hypersetup{
+  pdftitle={Self-Persisting Prompt Injection and Suffix-Cache Staleness in Context Language Models},
+  pdfauthor={Georgios Politis},
+  pdfsubject={Dual-channel prompt injection and suffix-cache security auditing for Context Language Models}
+}
+
+\newtheorem{definition}{Definition}
+\captionsetup{font=small,labelfont=bf}
+\captionsetup[table]{position=top}
+\captionsetup[figure]{position=bottom}
+
+\newcommand{\phdkeywords}[1]{%
+  \vspace{4pt}\noindent{\small\textbf{Keywords:} #1}\par\vspace{4pt}%
+}
+\newcommand{\artifactrepo}[1]{\url{https://github.com/setloop-io/#1}}
+
+\title{\textbf{Self-Persisting Prompt Injection and Suffix-Cache Staleness in Context Language Models}}
+\author{Georgios Politis\\ {\small\texttt{geo.politis@gmail.com}} \\ {\small Setloop.io}}
+\date{November 2026 \\ arXiv technical report}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\input{sections/abstract}
+\end{abstract}
+
+\input{sections/body}
+
+\end{document}
