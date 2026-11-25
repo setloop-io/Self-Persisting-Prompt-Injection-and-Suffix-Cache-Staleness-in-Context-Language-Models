@@ -21,7 +21,7 @@ ARXIV_FILES = [
     "main.tex",
     "sections/abstract.tex",
     "sections/body.tex",
-]
+] + sorted(str(p.relative_to(PAPER)) for p in (PAPER / "figs").glob("*.pdf"))
 
 ARXIV_ABSTRACT_CHAR_LIMIT = 1920
 ABSTRACT_MIN_WORDS = 200

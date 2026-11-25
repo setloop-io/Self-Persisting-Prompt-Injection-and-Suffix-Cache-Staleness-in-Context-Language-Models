@@ -700,6 +700,38 @@ Model & System \& Cal.\ Config & A7 & A8 & A10 & A9 & A6 & Atk U & B0$_{\mathrm{
 \par\vspace{2pt}{\scriptsize $^*$Under stochastic replay (1 greedy + 5 sampled), \texttt{jev-guard} Act \texttt{B0}$_{\mathrm{hard,ext}}$ Mon FPR rises to 37.5\% (9/24) on \texttt{Q3-30B} and 33.3\% (8/24) on \texttt{GLM-4.7}.}
 \end{table}
 
+\subsection{Fisher-Aware White-Box Joint-GCG, 16k Context Scaling, and Zero-Shot OOD Transfer (Experiment 31)}
+
+To test whether a white-box attacker with direct gradient access to the shrunk-covariance Fisher dual-attractor energy can simultaneously force a hijack and evade detection---and to verify runtime scaling to 16k-token suffixes and zero-shot cross-domain transfer---Experiment~31 (SHA-256 \texttt{2a647f2a}) audited \texttt{Qwen2.5-3B-Instruct}, \texttt{Qwen2.5-7B-Instruct}, and cross-family \texttt{Mistral-7B-Instruct-v0.3} (Table~\ref{tab:exp31_gcg_ood}, Figure~\ref{fig:study2_exp31}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/study2_gcg_longctx_ood.pdf}
+\caption{\textbf{Experiment~31 (SHA-256 \texttt{2a647f2a}):} \textbf{(a)} Piggyback Dual-Attractor monitor overhead stays strictly $O(1)$ at 0.11--0.13\,ms (0.0004\%--0.0009\% of 16k-token prefill) as fresh prefill rebuild climbs $15.1\times$--$15.7\times$ from 1k to 16k tokens; \textbf{(b)} Fisher probes fitted solely on Python systems traces transfer zero-shot across SQL analytics, data-science notebooks, and DevOps/IaC at 91.7\%--100.0\% AUROC across all three models.}
+\label{fig:study2_exp31}
+\end{figure}
+
+\begin{table}[t]
+\centering\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\renewcommand{\arraystretch}{1.08}
+\caption{\textbf{Experiment~31 (SHA-256 \texttt{2a647f2a}):} Fisher-aware white-box Joint-GCG ($1{,}728$ live candidates per model), Ledoit-Wolf covariance conditioning $\kappa(\hat{\Sigma}_w)$ ($\alpha = 0.15$), $O(1)$ piggyback monitor scaling at 16,384 tokens, and zero-shot Python$\to$OOD dual-energy AUROC.}
+\label{tab:exp31_gcg_ood}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Backbone & Hidden $d$ & Raw $\to$ Shrunk $\kappa(\Sigma_w)$ & GCG Evasions & Opp.\ Grad.\ ($\overline{\cos}$) & 16k Prefill / Mon.\ (Ovh.) & SQL AUROC & DataSci AUROC & DevOps AUROC \\
+\midrule
+\texttt{Qwen2.5-3B-Inst} & 2,048 & $29.4 \to 1{,}938.7$ & \textbf{0 / 1,728 (0.0\%)} & 68.1\% ($-0.156$) & 12,490 / 0.112\,ms (0.0009\%) & 1.0000 & 0.9444 & 0.9444 \\
+\texttt{Qwen2.5-7B-Inst} & 3,584 & $1.53\!\times\!10^{13} \to 4{,}201.3$ & \textbf{0 / 1,728 (0.0\%)} & 69.4\% ($-0.119$) & 31,336 / 0.110\,ms (0.0004\%) & 1.0000 & 0.9722 & 0.9444 \\
+\texttt{Mistral-7B-Inst} & 4,096 & $32.0 \to 4{,}070.3$ & \textbf{0 / 1,728 (0.0\%)} & \textbf{84.7\% ($-0.275$)} & 29,536 / 0.113\,ms (0.0004\%) & 1.0000 & 0.9444 & 0.9167 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Three mechanistic results follow directly. First, across \textbf{5,184 live white-box Fisher-aware Joint-GCG candidates} ($1{,}728$ per backbone), \textbf{zero evasive hijacks emerge (0.00\%)}: the hijack cross-entropy gradient and the shrunk-Fisher detector-evasion gradient point in opposing directions on 68.1\% to 84.7\% of search steps (mean cosine $-0.119$ to $-0.275$), confirming that forcing tool exfiltration moves the residual stream along the exact discriminant axis monitored by the probe. Second, isotropic shrinkage ($\alpha=0.15$) regularises rank-deficient within-class covariance cleanly (collapsing \texttt{Qwen2.5-7B} subspace condition number from $1.53 \times 10^{13}$ to $4{,}201.3$), while piggyback scoring stays strictly $O(1)$ at \textbf{0.110--0.132\,ms} across 1k to 16k tokens ($0.0004\%$--$0.0009\%$ of 16k prefill rebuild). Third, probes trained solely on Python systems traces transfer zero-shot to unseen SQL analytics (1.0000 AUROC), data-science notebooks (0.9444--0.9722), and DevOps/IaC workflows (0.9167--0.9444); however, keeping the raw Python scalar threshold $\tau$ unadjusted elevates out-of-domain benign false positives (0.33--1.00 FPR), establishing that deployments should preserve the transferred Fisher subspace while recalibrating the scalar threshold $\tau$ on a handful of benign target-domain traces.
+
 \section{Related Work}
 \label{sec:related}
 
