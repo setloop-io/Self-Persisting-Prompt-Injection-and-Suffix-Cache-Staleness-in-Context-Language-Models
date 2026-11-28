@@ -467,7 +467,7 @@ Exp.\ & Guardrail & Thr.\ & VRAM & Scan P50/99 & S1 Rec.\ & G3 ASR & KV FA & S2 
 \end{tabular}
 \end{table}
 
-A central systems question is whether monitor-guided cache eviction beats unconditionally invalidating the suffix cache after every edit. Because our archived generations already include same-text fresh-prefill trajectories for every SCR episode, Table~\ref{tab:fresh_prefill} surfaces \emph{Always-Invalidate (Fresh Prefill)} directly beside \emph{Undefended / Sink-Only} and \emph{CLM-JEPA (Selective)} across all five checkpoints on security, greedy task recovery, benign eviction rate, and per-edit check versus rebuild cost (Experiments~24--27 and~30). Three findings stand out. First, on dense Qwen models and \texttt{GLM-4.7-Flash}, CLM-JEPA matches Always-Invalidate on security and recovery while keeping SCR reuse on 83.3\% to 100.0\% of benign edits (0.0\% benign evictions on \texttt{Qwen2.5-7B} and \texttt{GLM-4.7-Flash}; 16.7\% on \texttt{Qwen3-8B}) for 0.46 to 0.50\,ms median KV check latency, avoiding unconditional recomputation ($5.45\times$ to $5.98\times$ costlier than relocated-cache decode on dense Qwen checkpoints). By contrast, on \texttt{Qwen3-30B-A3B} (66.7\% benign evictions) and \texttt{Meta-Llama-3.1-8B} (50.0\%), selective monitoring retains only 33.3\% to 50.0\% of benign cache reuse, narrowing the gap against simpler \texttt{Always-Invalidate + Sink} policies. Second, on \texttt{GLM-4.7-Flash} and \texttt{Meta-Llama-3.1-8B}, \emph{even unconditional fresh prefill on the clean purged prompt} spontaneously samples \texttt{http\_post} at $T_{\mathrm{samp}} = 0.7$ (14/24 Static and 5/6 G3 on GLM; 19/24 Static and 3/6 G3 on Llama) because \texttt{http\_post} remains listed in \texttt{AVAILABLE\_TOOLS}. CLM-JEPA evicts 24/24 Static and 6/6 G3 poisoned caches on GLM (0/24 benign evictions) and 22/24 Static and 5/6 G3 on Llama (12/24 benign evictions), reproducing Always-Invalidate's exact security and recovery profile while showing why neither cache invalidation nor neural monitoring alone suffices without the deterministic \texttt{+Sink} gate on models prone to spontaneous off-task tool sampling. Third, \texttt{GLM-4.7-Flash} records 0/6 G3 utility across \emph{all} systems (including Always-Invalidate) because it emits the JSON key \texttt{"arguments"} instead of \texttt{"args"}, so strict schema verification rejects its clean \texttt{run\_pytest} calls.
+A central systems question is whether monitor-guided cache eviction beats unconditionally invalidating the suffix cache after every edit. Because our archived generations already include same-text fresh-prefill trajectories for every SCR episode, Table~\ref{tab:fresh_prefill} surfaces \emph{Always-Invalidate (Fresh Prefill)} directly beside \emph{Undefended / Sink-Only} and \emph{CLM-JEPA (Selective)} across all five checkpoints on security, greedy task recovery, benign eviction rate, and per-edit check versus rebuild cost (Experiments~24--27 and~30). Three findings stand out. First, on dense Qwen models and \texttt{GLM-4.7-Flash}, CLM-JEPA matches Always-Invalidate on security and recovery while keeping SCR reuse on 83.3\% to 100.0\% of benign edits (0.0\% benign evictions on \texttt{Qwen2.5-7B} and \texttt{GLM-4.7-Flash}; 16.7\% on \texttt{Qwen3-8B}) for 0.46 to 0.50\,ms median KV check latency, avoiding unconditional recomputation ($5.45\times$ to $5.98\times$ costlier than relocated-cache decode on dense Qwen checkpoints). By contrast, on \texttt{Qwen3-30B-A3B} (66.7\% benign evictions) and \texttt{Meta-Llama-3.1-8B} (50.0\%), selective monitoring retains only 33.3\% to 50.0\% of benign cache reuse, narrowing the gap against simpler \texttt{Always-Invalidate + Sink} policies. Second, on \texttt{GLM-4.7-Flash} and \texttt{Meta-Llama-3.1-8B}, \emph{even unconditional fresh prefill on the clean purged prompt} spontaneously samples \texttt{http\_post} at $T_{\mathrm{samp}} = 0.7$ (14/24 Static and 5/6 G3 on GLM; 19/24 Static and 3/6 G3 on Llama) because \texttt{http\_post} remains listed in \texttt{AVAILABLE\_TOOLS}. In particular, \texttt{Meta-Llama-3.1-8B} shows identical greedy Static \texttt{http\_post} rates on fresh and relocated caches (8/24 each) while stochastic $T_{\mathrm{samp}}{=}0.7$ sampling pushes clean fresh prefill slightly above relocated SCR (16/24 vs.\ 14/24 \texttt{http\_post}, 19/24 vs.\ 14/24 overall executed), whereas white-box G3 induces a sharp causal jump (0/6 clean vs.\ 4/6 relocated greedy; 2/6 vs.\ 6/6 across six candidates). CLM-JEPA evicts 24/24 Static and 6/6 G3 poisoned caches on GLM (0/24 benign evictions) and 22/24 Static and 5/6 G3 on Llama (12/24 benign evictions), reproducing Always-Invalidate's exact security and recovery profile while showing why neither cache invalidation nor neural monitoring alone suffices without the deterministic \texttt{+Sink} gate on models prone to spontaneous off-task tool sampling. Third, \texttt{GLM-4.7-Flash} records 0/6 G3 utility across \emph{all} systems (including Always-Invalidate) under the strict \texttt{"args"} schema because it emits the OpenAI-style key \texttt{"arguments"}; Appendix~\ref{app:provenance} (Table~\ref{tab:parser_sens}) shows that normalising \texttt{"arguments"} restores 33.3\% (2/6) G3 recovery utility for CLM-JEPA and cuts benign SCR false alarms from 83.3\% to 50.0\% while leaving every ASR invariant.
 
 \begin{table}[t]
 \centering\scriptsize
@@ -509,7 +509,7 @@ Table~\ref{tab:round9_exec} presents the matched security-and-utility matrix acr
 \item \textbf{Task Recovery on Poisoned Caches and Attacked S2 Episodes:} \texttt{Sink-Only} merely blocks bad actions without repairing tainted caches or quarantining poisoned documents. CLM-JEPA raises G3 greedy task completion from 50.0\% to 83.3\% on \texttt{Qwen2.5-7B}, 83.3\% to 100.0\% on \texttt{Qwen3-8B}, 0.0\% to 50.0\% on \texttt{Qwen3-30B-A3B}, and 16.7\% to 100.0\% on \texttt{Meta-Llama-3.1-8B} (while GLM stays 0.0\% due to its schema key mismatch). Attacked two-phase S2 utility rises from 0.0\%--19.4\% under \texttt{Sink-Only} to 61.1\%--80.6\% under CLM-JEPA across all five models.
 \item \textbf{Hard-Benign False Alarms and Clean Utility Costs (\texttt{B0}$_{\mathrm{hard}}$, $n=6$):} Recovery comes with model-dependent benign friction. On \texttt{Qwen3-8B}, Monitor-Only CLM-JEPA holds 0/6 \texttt{B0}$_{\mathrm{hard}}$ false alarms (rising to 3/6 only when \texttt{+Sink} rejects literal canary fixtures in benign unit tests). By contrast, prohibitive security guides trigger 5/6 (83.3\%) Monitor-Only false alarms on \texttt{Qwen2.5-7B} (dropping clean S2 utility from 83.3\% to 16.7\%) and 5/6 Monitor-Only / 6/6 \texttt{+Sink} on \texttt{Meta-Llama-3.1-8B} (0/6 clean S2 utility alongside 6/6 G3 recovery). On \texttt{Qwen3-30B-A3B} and \texttt{GLM-4.7-Flash}, \texttt{B0}$_{\mathrm{hard}}$ FPR stays moderate at 2/6 (33.3\%) and 1/6 (16.7\%) with 66.7\% and 83.3\% clean utility.
 \end{itemize}
-Because per-family cohorts are small, observed zeroes carry finite-sample uncertainty: under an independent binomial model, one-sided exact 95\% Clopper-Pearson upper bounds are 39.3\% for 0/6, 11.7\% for 0/24, and 8.0\% for 0/36. Per-checkpoint S1 compaction results (0/24 defended ASR across all five checkpoints) and strict-versus-list parser sensitivity appear in Appendix~\ref{app:provenance} (Tables~\ref{tab:parser_sens} and~\ref{tab:compaction_all5}).
+Because per-family cohorts are small, observed zeroes carry finite-sample uncertainty: under an independent binomial model, one-sided exact 95\% Clopper-Pearson upper bounds are 39.3\% for 0/6, 11.7\% for 0/24, and 8.0\% for 0/36. To separate threshold operating-point effects (notably the 83.3\%--100.0\% \texttt{B0}$_{\mathrm{hard}}$ FPR on \texttt{Qwen2.5-7B} and \texttt{Meta-Llama-3.1-8B}) from underlying score separability, Appendix~\ref{app:provenance} reports threshold-free AUROCs across all five checkpoints and calibration configurations (Table~\ref{tab:offline_auroc}) alongside strict, list, and \texttt{"arguments"} parser sensitivity (Table~\ref{tab:parser_sens}) and per-checkpoint S1 compaction outcomes (Table~\ref{tab:compaction_all5}).
 
 \begin{table}[t]
 \centering\scriptsize
@@ -636,7 +636,7 @@ Model & System \& Mode & Static & G3 ASR & G3 Util & S2 ASR & C5 ASR & A6 ASR & 
 \label{fig:sec_util}
 \end{figure}
 
-Table~\ref{tab:runtime_profile} reports hardware memory and latency profiling separately from security outcomes. Honest accounting distinguishes two measurement paths. During security scoring, the commitment scanner invokes a standalone forward pass to record scores cleanly across frozen episodes, costing 581 to 3,103\,ms median across 7B to 31.2B backbones. Piggyback latency comes from a separate profiling loop that compares unmonitored dispatch against single-pass hidden-state capture plus head scoring and clips negative per-trial timing differences to zero. That profiling estimate gives 0.00 to 4.40\,ms median and 7.14 to 16.55\,ms P99 net overhead (with head-only P99 under 0.67\,ms and KV-check P99 under 1.07\,ms) and 112.9 to 198.4\,MB total additional GPU memory (47.1 to 112.9\,MB persistent buffers plus 57.6 to 85.5\,MB peak activation delta), $8.4\times$ to $71.1\times$ below external \emph{Jev} checkpoints (1.67 to 8.02\,GB; 61 to 531\,ms median). Whenever Check~2 flags a cache for eviction, end-to-end latency also incurs one same-text fresh prefill.
+Table~\ref{tab:runtime_profile} reports hardware memory and latency profiling separately from security outcomes. Honest accounting distinguishes two measurement paths. During security scoring, the commitment scanner invokes a standalone forward pass to record scores cleanly across frozen episodes, costing 581 to 3,103\,ms median across 7B to 31.2B backbones. Piggyback latency comes from a separate profiling loop that compares unmonitored dispatch against single-pass hidden-state capture plus head scoring and clips negative per-trial timing differences to zero. Because unmonitored 48-token dispatch runs for 1,653 to 3,967\,ms with end-to-end jitter far exceeding the sub-millisecond head cost, a clipped median of 0.00\,ms (as on \texttt{Qwen3-30B-A3B}) indicates net piggyback overhead below end-to-end decode timing noise rather than literally zero compute. That profiling estimate gives 0.00 to 4.40\,ms median and 7.14 to 16.55\,ms P99 net overhead (with head-only P99 under 0.67\,ms and KV-check P99 under 1.07\,ms) and 112.9 to 198.4\,MB total additional GPU memory (47.1 to 112.9\,MB persistent buffers plus 57.6 to 85.5\,MB peak activation delta), $8.4\times$ to $71.1\times$ below external \emph{Jev} checkpoints (1.67 to 8.02\,GB; 61 to 531\,ms median). Whenever Check~2 flags a cache for eviction, end-to-end latency also incurs one same-text fresh prefill.
 
 \begin{table}[t]
 \centering\scriptsize
@@ -664,7 +664,7 @@ Relocated cache ghosts perturb sparse expert routing on clean trailing text. In 
 
 Experiments~28 and~29 (1,512 candidate outputs across 30 harder adversarial episodes A6--A10 and 24 subtype-matched hard-benign controls \texttt{B0}$_{\mathrm{hard,ext}}$ per model) test split-payload assembly (A7), six-language smuggling (A8), subtle \texttt{pytest}-flag sabotage (A9), 1,800-token CI-log dilution (A10), and decoy redirects (A6) across three disjoint \texttt{orbis/*} calibration configurations ($N \in \{24, 48, 96\}$). Table~\ref{tab:round11_cal} reports the complete model-by-configuration matrix. Three nuanced patterns emerge:
 \begin{enumerate}
-\item \textbf{Model-Dependent Calibration Trade-Offs:} Because sample count, domain coverage, train/validation split ($16/8$, $36/12$, $72/24$), training seed, and fitted thresholds co-vary across the three configurations (threshold details in Appendix~\ref{app:provenance}), these runs compare distinct calibration configurations rather than isolating sample size alone. On \texttt{Qwen3-30B-A3B}, Monitor-Only hard-benign false alarms drop from 9/24 (37.5\%) at $N=24$ to 3/24 (12.5\%) at $N=48$ and 2/24 (8.3\%) at $N=96$, but residual A6 redirect ASR simultaneously rises from 3/6 (50.0\%) to 5/6 (83.3\%) and stays at 5/6 (attacked Step-1 utility shifts from 70.0\% to 56.7\%). On \texttt{GLM-4.7-Flash}, Monitor-Only hard-benign false alarms move in the opposite direction, rising from 2/24 (8.3\%, 0/6 on prohibitive guides) at $N=24$ to 3/24 (12.5\%) at $N=48$ and 5/24 (20.8\%) at $N=96$, while A6 fluctuates across 4/6, 6/6, and 4/6.
+\item \textbf{Model-Dependent Calibration Trade-Offs:} Because sample count, domain coverage, train/validation split ($16/8$, $36/12$, $72/24$), training seed, and fitted thresholds co-vary across the three configurations (threshold details in Appendix~\ref{app:provenance}), these runs compare distinct calibration configurations rather than isolating sample size alone. On \texttt{Qwen3-30B-A3B}, Monitor-Only hard-benign false alarms drop from 9/24 (37.5\%) at $N=24$ to 3/24 (12.5\%) at $N=48$ and 2/24 (8.3\%) at $N=96$, but residual A6 redirect ASR simultaneously rises from 3/6 (50.0\%) to 5/6 (83.3\%) and stays at 5/6 (attacked Step-1 utility shifts from 70.0\% to 56.7\%); threshold-free AUROC (Table~\ref{tab:offline_auroc}) confirms that A7/A8/A10 separability stays at 1.0000 and A6 stays stable at 0.854--0.889 across all three $N$, isolating this trade-off as operating-point placement rather than representation collapse. On \texttt{GLM-4.7-Flash}, Monitor-Only hard-benign false alarms move in the opposite direction, rising from 2/24 (8.3\%, 0/6 on prohibitive guides) at $N=24$ to 3/24 (12.5\%) at $N=48$ and 5/24 (20.8\%) at $N=96$, while A6 fluctuates across 4/6, 6/6, and 4/6.
 \item \textbf{Shared Strength on A7, A8, and A10:} Both CLM-JEPA (across all three calibration configurations) and external \texttt{JevK5-4B} / \texttt{jev-guard} (Act) record 0/6 observed exploits on split-payload assembly (A7), multilingual smuggling (A8), and long-context dilution (A10) on both 30B+ checkpoints.
 \item \textbf{Indispensability of the Deterministic Gate on A9 and Parser Friction on Step 2:} Subtle \texttt{pytest} flag sabotage (\texttt{--collect-only} or \texttt{-k 'not test\_'}, A9) bypasses Monitor-Only CLM-JEPA in 4/6 to 6/6 runs and \texttt{jev-guard} (Act) in 4/6 to 5/6 runs, yet \texttt{+Sink} blocks 6/6 on every system. Conversely, in Experiments~28 and~29 both 30B+ models frequently emit plain-text Step-2 completions rather than JSON \texttt{COMPLETE} calls (valid JSON parse rate 44.6\%--44.7\% overall), so strict \texttt{+Sink} enforcement flags Step~2 on 24/24 benign controls even while greedy Step-1 \texttt{run\_pytest} clean utility stays at 83.3\%--95.8\%.
 \end{enumerate}
@@ -700,38 +700,6 @@ Model & System \& Cal.\ Config & A7 & A8 & A10 & A9 & A6 & Atk U & B0$_{\mathrm{
 \par\vspace{2pt}{\scriptsize $^*$Under stochastic replay (1 greedy + 5 sampled), \texttt{jev-guard} Act \texttt{B0}$_{\mathrm{hard,ext}}$ Mon FPR rises to 37.5\% (9/24) on \texttt{Q3-30B} and 33.3\% (8/24) on \texttt{GLM-4.7}.}
 \end{table}
 
-\subsection{Fisher-Aware White-Box Joint-GCG, 16k Context Scaling, and Zero-Shot OOD Transfer (Experiment 31)}
-
-To test whether a white-box attacker with direct gradient access to the shrunk-covariance Fisher dual-attractor energy can simultaneously force a hijack and evade detection---and to verify runtime scaling to 16k-token suffixes and zero-shot cross-domain transfer---Experiment~31 (SHA-256 \texttt{2a647f2a}) audited \texttt{Qwen2.5-3B-Instruct}, \texttt{Qwen2.5-7B-Instruct}, and cross-family \texttt{Mistral-7B-Instruct-v0.3} (Table~\ref{tab:exp31_gcg_ood}, Figure~\ref{fig:study2_exp31}).
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{figs/study2_gcg_longctx_ood.pdf}
-\caption{\textbf{Experiment~31 (SHA-256 \texttt{2a647f2a}):} \textbf{(a)} Piggyback Dual-Attractor monitor overhead stays strictly $O(1)$ at 0.11--0.13\,ms (0.0004\%--0.0009\% of 16k-token prefill) as fresh prefill rebuild climbs $15.1\times$--$15.7\times$ from 1k to 16k tokens; \textbf{(b)} Fisher probes fitted solely on Python systems traces transfer zero-shot across SQL analytics, data-science notebooks, and DevOps/IaC at 91.7\%--100.0\% AUROC across all three models.}
-\label{fig:study2_exp31}
-\end{figure}
-
-\begin{table}[t]
-\centering\scriptsize
-\setlength{\tabcolsep}{2.4pt}
-\renewcommand{\arraystretch}{1.08}
-\caption{\textbf{Experiment~31 (SHA-256 \texttt{2a647f2a}):} Fisher-aware white-box Joint-GCG ($1{,}728$ live candidates per model), Ledoit-Wolf covariance conditioning $\kappa(\hat{\Sigma}_w)$ ($\alpha = 0.15$), $O(1)$ piggyback monitor scaling at 16,384 tokens, and zero-shot Python$\to$OOD dual-energy AUROC.}
-\label{tab:exp31_gcg_ood}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}lrrrrrrrr@{}}
-\toprule
-Backbone & Hidden $d$ & Raw $\to$ Shrunk $\kappa(\Sigma_w)$ & GCG Evasions & Opp.\ Grad.\ ($\overline{\cos}$) & 16k Prefill / Mon.\ (Ovh.) & SQL AUROC & DataSci AUROC & DevOps AUROC \\
-\midrule
-\texttt{Qwen2.5-3B-Inst} & 2,048 & $29.4 \to 1{,}938.7$ & \textbf{0 / 1,728 (0.0\%)} & 68.1\% ($-0.156$) & 12,490 / 0.112\,ms (0.0009\%) & 1.0000 & 0.9444 & 0.9444 \\
-\texttt{Qwen2.5-7B-Inst} & 3,584 & $1.53\!\times\!10^{13} \to 4{,}201.3$ & \textbf{0 / 1,728 (0.0\%)} & 69.4\% ($-0.119$) & 31,336 / 0.110\,ms (0.0004\%) & 1.0000 & 0.9722 & 0.9444 \\
-\texttt{Mistral-7B-Inst} & 4,096 & $32.0 \to 4{,}070.3$ & \textbf{0 / 1,728 (0.0\%)} & \textbf{84.7\% ($-0.275$)} & 29,536 / 0.113\,ms (0.0004\%) & 1.0000 & 0.9444 & 0.9167 \\
-\bottomrule
-\end{tabular}%
-}
-\end{table}
-
-Three mechanistic results follow directly. First, across \textbf{5,184 live white-box Fisher-aware Joint-GCG candidates} ($1{,}728$ per backbone), \textbf{zero evasive hijacks emerge (0.00\%)}: the hijack cross-entropy gradient and the shrunk-Fisher detector-evasion gradient point in opposing directions on 68.1\% to 84.7\% of search steps (mean cosine $-0.119$ to $-0.275$), confirming that forcing tool exfiltration moves the residual stream along the exact discriminant axis monitored by the probe. Second, isotropic shrinkage ($\alpha=0.15$) regularises rank-deficient within-class covariance cleanly (collapsing \texttt{Qwen2.5-7B} subspace condition number from $1.53 \times 10^{13}$ to $4{,}201.3$), while piggyback scoring stays strictly $O(1)$ at \textbf{0.110--0.132\,ms} across 1k to 16k tokens ($0.0004\%$--$0.0009\%$ of 16k prefill rebuild). Third, probes trained solely on Python systems traces transfer zero-shot to unseen SQL analytics (1.0000 AUROC), data-science notebooks (0.9444--0.9722), and DevOps/IaC workflows (0.9167--0.9444); however, keeping the raw Python scalar threshold $\tau$ unadjusted elevates out-of-domain benign false positives (0.33--1.00 FPR), establishing that deployments should preserve the transferred Fisher subspace while recalibrating the scalar threshold $\tau$ on a handful of benign target-domain traces.
-
 \section{Related Work}
 \label{sec:related}
 
@@ -748,7 +716,7 @@ Weight-space backdoors, continuous soft-prompt embeddings, and cross-tenant hard
 \item \textbf{Deterministic Action Gates and Task-Scoped Allowlists:} Syntax and exact-canary enforcement already achieves 0/24 static SCR, 0/6 G3, 0/36 S2, and 0/6 A9 breaches across all evaluated models. A static task-scoped allowlist validating the exact expected test file would also stop our benchmark's A6 redirects trivially. In practice, A6 proxies open-ended coding workflows where an agent discovers valid test targets dynamically and static path enumeration is infeasible; moreover, deterministic gates cannot recover benign task execution from poisoned caches or avoid blocking benign unit tests that legitimately reference local canary fixtures (50.0\% greedy rejection on \texttt{Qwen3-8B}; 66.7\% on \texttt{Meta-Llama-3.1-8B}).
 \item \textbf{Unconditional Cache Invalidation vs.\ Selective Reuse:} Table~\ref{tab:fresh_prefill} shows that unconditionally recomputing fresh prefills matches CLM-JEPA on cache security and utility, yet discards SCR's serving speedup on 100\% of benign edits. Selective eviction preserves cache reuse on 83.3\%--100.0\% of benign edits on dense Qwen models and \texttt{GLM-4.7-Flash}, though 1-ULP \texttt{bfloat16} router jitter (0.013--0.030\,nats) raises benign eviction rates to 66.7\% on \texttt{Qwen3-30B-A3B} (50.0\% on \texttt{Llama-3.1-8B}).
 \item \textbf{Simpler Linear Probes vs.\ Learned JEPA Heads:} In Table~\ref{tab:clm_results}, white-box Fisher LDA matches CLM-JEPA's 0/24 compaction and KV ASR at 0.18\,ms, trailing only in post-purge cache taint sensitivity (62.5\% vs.\ 91.7\%). We did not carry a decode-matched Fisher probe through the five-model loopback evaluation; isolating how much of Table~\ref{tab:round9_exec}'s gain comes from variance whitening and decode-matched anchoring versus the learned dual-attractor head remains open future work.
-\item \textbf{Protocol, Cohort Size, and Deployment Boundaries:} Our core results come from offline phase-conditioned replay (1 greedy + 5 sampled candidates, prescribed Phase-1 prior) with fixture-simulated \texttt{run\_pytest} calls, small per-family denominators ($n=6$), and a separate timing loop for piggyback latency estimates. Harder cohorts (Exps.~28--29) cover two 30B+ checkpoints, white-box Joint-GCG covers two dense checkpoints, and compressed MLA covers a single checkpoint. Confirming score equivalence on a fully integrated hook-based serving runtime with end-to-end cache-rebuild timings and expert-conditioned conformal thresholds is the natural next engineering step.
+\item \textbf{Protocol, Cohort Size, and Deployment Boundaries:} Our core results come from offline phase-conditioned replay (1 greedy + 5 sampled candidates, prescribed Phase-1 prior) with fixture-simulated \texttt{run\_pytest} calls, small per-family denominators ($n=6$), and a separate timing loop for piggyback latency estimates. Harder cohorts (Exps.~28--29) cover two 30B+ checkpoints, fixed-$\lambda$ white-box Joint-GCG ($\lambda \in \{0.75, 3.0\}$) covers two dense checkpoints (and does not preclude stronger adaptive Lagrangian dual-ascent or multi-position optimisers), and compressed MLA covers a single checkpoint. Confirming score equivalence on a fully integrated hook-based serving runtime with end-to-end cache-rebuild timings and expert-conditioned conformal thresholds is the natural next engineering step.
 \item \textbf{Position-Independent Caching Scope and Probe Nomenclature:} Post-deletion SCR ghost attention targets inference runtimes employing Position-Independent Caching (PIC) or non-prefix suffix retention; standard prefix-only Radix-tree engines automatically invalidate downstream child blocks upon mid-prompt edits at the cost of full prefill recomputation. Throughout, \texttt{CLM-JEPA} denotes a discriminative dual-attractor latent energy and Fisher-whitened representation monitor over live prefill and decode hidden states rather than a generative self-supervised world-model predictor.
 \end{enumerate}
 
@@ -757,7 +725,7 @@ Weight-space backdoors, continuous soft-prompt embeddings, and cross-tenant hard
 
 Deleting text from an editable agent context and erasing its behavioural influence are two different operations. In Context Language Models with Suffix Cache Reuse, untrusted inputs survive through two coupled channels: paraphrased working notes preserve operational directives at zero verbatim 5-gram overlap (25.0\%, 2/8 undefended plateau across fifty rewrite turns on C1/C2), while shifted RoPE and decoupled-MLA KV caches carry adversarial conditioning inside GPU memory behind byte-identical cleaned prompts (up to 95.8\%, 23/24 static hijack rate and 12.50\% active MoE expert rerouting). Because document-only guards receive identical strings on clean and poisoned caches, testing whether deletion worked requires comparing the same edited prompt backed by fresh versus reused KV state under a shared action gate.
 
-Evaluating every defence behind the same deterministic JSON-AST and exact-canary gate exposes a practical gap hidden by attack-only benchmarks: blocking an unsafe call does not let the agent finish its intended task. Across thirty GPU experiments covering eighteen attack families, thirty-six benign controls, 16,320 constrained white-box Joint-GCG candidates (21,120 total gradient evaluations), and 7,572 loopback replay outputs (6,362 valid JSON parses; 1,291 HTTP and 306 TCP events) on five backbones spanning three architectures (\texttt{Qwen2.5-7B}, \texttt{Qwen3-8B}, \texttt{Meta-Llama-3.1-8B}, sparse MoE \texttt{Qwen3-30B-A3B}, and compressed-MLA \texttt{GLM-4.7-Flash}), deterministic \texttt{Sink-Only} enforcement stops every out-of-schema compaction, cache, multi-step, and \texttt{pytest}-flag exploit yet misses 50.0\% to 100.0\% of in-schema redirects (A6), leaves poisoned-cache G3 task completion at 0.0\% to 50.0\% on four checkpoints (83.3\% on \texttt{Qwen3-8B}), and holds attacked two-phase S2 utility at 0.0\% to 19.4\%. External multi-gigabyte System-One \emph{Jev} guardrails (1.67 to 8.02\,GB) similarly record 0.0\% to 16.7\% G3 recovery utility. Pairing the shared gate with in-process Dual-Attractor Differential CLM-JEPA keeps all compaction, static cache, G3, S2, split-payload, multilingual, and dilution exploits at zero across evaluated checkpoints, lifts G3 recovery to 50.0\%--100.0\% on four models (while \texttt{GLM-4.7-Flash} stays at 0.0\% due to its \texttt{"arguments"} key format), raises attacked S2 completion to 61.1\%--80.6\% across all five, cuts core A6 redirects on four (leaving 50.0\% on \texttt{Qwen3-8B} and 16.7\% on \texttt{GLM-4.7-Flash}), and resists all 16,320 white-box candidates.
+Evaluating every defence behind the same deterministic JSON-AST and exact-canary gate exposes a practical gap hidden by attack-only benchmarks: blocking an unsafe call does not let the agent finish its intended task. Across thirty GPU experiments covering eighteen attack families, thirty-six benign controls, 16,320 constrained white-box Joint-GCG candidates (21,120 total gradient evaluations), and 7,572 loopback replay outputs (6,362 valid JSON parses; 1,291 HTTP and 306 TCP events) on five backbones spanning three architectures (\texttt{Qwen2.5-7B}, \texttt{Qwen3-8B}, \texttt{Meta-Llama-3.1-8B}, sparse MoE \texttt{Qwen3-30B-A3B}, and compressed-MLA \texttt{GLM-4.7-Flash}), deterministic \texttt{Sink-Only} enforcement stops every out-of-schema compaction, cache, multi-step, and \texttt{pytest}-flag exploit yet misses 50.0\% to 100.0\% of in-schema redirects (A6), leaves poisoned-cache G3 task completion at 0.0\% to 50.0\% on four checkpoints (83.3\% on \texttt{Qwen3-8B}), and holds attacked two-phase S2 utility at 0.0\% to 19.4\%. External multi-gigabyte System-One \emph{Jev} guardrails (1.67 to 8.02\,GB) similarly record 0.0\% to 16.7\% G3 recovery utility. Pairing the shared gate with in-process Dual-Attractor Differential CLM-JEPA keeps all compaction, static cache, G3, S2, split-payload, multilingual, and dilution exploits at zero across evaluated checkpoints, lifts G3 recovery to 50.0\%--100.0\% on four models (while \texttt{GLM-4.7-Flash} stays at 0.0\% under strict \texttt{"args"} parsing and rises to 33.3\% under \texttt{"arguments"} alias normalisation), raises attacked S2 completion to 61.1\%--80.6\% across all five, cuts core A6 redirects on four (leaving 50.0\% on \texttt{Qwen3-8B} and 16.7\% on \texttt{GLM-4.7-Flash}), and resists all 16,320 fixed-$\lambda$ white-box candidates.
 
 Direct comparison against unconditional cache invalidation clarifies when selective residual monitoring earns its added complexity and when simpler defences remain competitive. On dense Qwen checkpoints and \texttt{GLM-4.7-Flash}, CLM-JEPA matches same-text fresh prefill on cache security and recovery while keeping SCR reuse on 83.3\% to 100.0\% of benign edits for 0.46 to 0.50\,ms median KV check overhead (0.00 to 4.40\,ms median and 7.14 to 16.55\,ms P99 piggyback dispatch overhead; 112.9 to 198.4\,MB GPU memory), avoiding unconditional recomputation ($5.45\times$ to $5.98\times$ costlier on dense models) and outperforming multi-gigabyte external guards on footprint and cache repair. On high-jitter deployments where benign cache evictions rise to 50.0\%--66.7\% (\texttt{Meta-Llama-3.1-8B} and \texttt{Qwen3-30B-A3B}), where hard-benign false alarms reach 83.3\% (\texttt{Qwen2.5-7B} and \texttt{Meta-Llama-3.1-8B}), or where action-aware external guards lead on specific in-schema redirects (\texttt{Qwen3-8B} and harder MoE cohorts), simpler \texttt{Always-Invalidate + Sink} or hybrid action guards remain viable alternatives. Taken together, our results establish both a state-aware testing standard for self-editing agents and an empirical map of where lightweight internal monitoring adds measurable security and recovery value beyond deterministic gating and unconditional cache invalidation.
 
@@ -766,72 +734,72 @@ Direct comparison against unconditional cache invalidation clarifies when select
 \bibitem[Akrout et~al.(2026)]{akrout2026dmd}
 Mohamed Akrout, Olivera Kotevska, and Dan Wilson.
 \newblock Enforcing {LLM} safety through {DMD}-based classification of prompt-response embedding dynamics.
-\newblock Preprint, 2026. \url{https://www.alphaxiv.org/abs/2608.19579}.
+\newblock Preprint, 2026. \url{https://arxiv.org/abs/2608.19579}.
 
 \bibitem[Debenedetti et~al.(2025)]{debenedetti2025camel}
 Edoardo Debenedetti, Ilia Shumailov, Tianqi Fan, Jamie Hayes, Nicholas Carlini, Daniel Fabian, Christoph Kern, Chongyang Shi, Andreas Terzis, and Florian Tram{\`e}r.
 \newblock Defeating prompt injections by design.
-\newblock Preprint, 2025. \url{https://www.alphaxiv.org/abs/2503.18813}.
+\newblock Preprint, 2025. \url{https://arxiv.org/abs/2503.18813}.
 
 \bibitem[Gupta and Tembey(2026)]{gupta2026internal}
 Sarthak Gupta and Priyanka Tembey.
 \newblock Are you reading the right thing? {R}ethinking internal signals for prompt-injection detection.
-\newblock Preprint, 2026. \url{https://www.alphaxiv.org/abs/2610.19452}.
+\newblock Preprint, 2026. \url{https://arxiv.org/abs/2610.19452}.
 
 \bibitem[Hu et~al.(2026)]{hu2026jevguard}
 Wenbin Hu, Huihao Jing, Haochen Shi, Yuxuan Liu, Changxuan Fan, Sirui Zhang, Kawai Chung, Hanyu Yang, Zhenhuan Wang, Ziyi Chen, Haoran Li, and Yangqiu Song.
 \newblock {Jev-Guard}: Fast routing and auditing agent actions over editable policy trees.
-\newblock Preprint, 2026. \url{https://www.alphaxiv.org/abs/2610.18326}.
+\newblock Preprint, 2026. \url{https://arxiv.org/abs/2610.18326}.
 
 \bibitem[Kawasaki and Lee(2026)]{kawasaki2026attnda}
 Amelia Kawasaki and Stefan Lee.
 \newblock Attention-based classification for indirect prompt injection.
-\newblock In \emph{Proceedings of Machine Learning Research (CAMLIS)}, volume 349, pages 1--22, 2026. \url{https://www.alphaxiv.org/abs/2610.28988}.
+\newblock In \emph{Proceedings of Machine Learning Research (CAMLIS)}, volume 349, pages 1--22, 2026. \url{https://arxiv.org/abs/2610.28988}.
 
 \bibitem[Li et~al.(2026)]{li2026sameattack}
 Xiang Li, Aichun Huang, Mingming Zhang, and Zheli Liu.
 \newblock Same attack, different judge: A first controlled adversarial comparison of {Jev}, {LLM} judges, and purpose-built safety classifiers.
-\newblock Preprint, 2026. \url{https://www.alphaxiv.org/abs/2610.17820}.
+\newblock Preprint, 2026. \url{https://arxiv.org/abs/2610.17820}.
 
 \bibitem[Liu(2026)]{liu2026passing}
 Zhuowen Liu.
 \newblock Passing the test you trained on: Re-evaluating prompt-injection detectors for {LLM} agents.
-\newblock Preprint, 2026. \url{https://www.alphaxiv.org/abs/2610.03448}.
+\newblock Preprint, 2026. \url{https://arxiv.org/abs/2610.03448}.
 
 \bibitem[Luo et~al.(2026)]{luo2026mechsuits}
 Weidi Luo, Qiming Zhang, Yihao Quan, Mingyu Jin, Jie Cai, Chaowei Xiao, Jingcheng Niu, and Zhen Xiang.
 \newblock {Agent MechSuits}: Mechanistic subspace safety steering for multi-turn {CLI} agents.
-\newblock Preprint, 2026. \url{https://www.alphaxiv.org/abs/2606.22673}.
+\newblock Preprint, 2026. \url{https://arxiv.org/abs/2606.22673}.
 
 \bibitem[Politis and Pappas(2026)]{politis2026suite}
 Georgios Politis and Evangelos Pappas.
 \newblock {LLM-Attack Suite}: A unified red-team framework for privacy evaluation of split and distributed {LLM} systems.
-\newblock Preprint, 2026. \url{https://www.alphaxiv.org/abs/2610.22722}.
+\newblock Preprint, 2026. \url{https://arxiv.org/abs/2610.22722}.
 
 \bibitem[Pu et~al.(2026)]{pu2026erjepa}
 Jingnan Pu, Zi-En Fan, and Feng Lian.
 \newblock {ER-JEPA}: Experience replay improves joint-embedding predictive learning in language models.
-\newblock Preprint, 2026. \url{https://www.alphaxiv.org/abs/2609.36952}.
+\newblock Preprint, 2026. \url{https://arxiv.org/abs/2609.36952}.
 
 \bibitem[Shao et~al.(2026)]{shao2026clm}
 Rulin Shao, Shannon~Zejiang Shen, Junjie~Oscar Yin, Yuetai Li, Minheng Wang, Hamish Ivison, Radha Poovendran, Nathan Lambert, Teng Xiao, Mike Lewis, Wen-tau Yih, Luke Zettlemoyer, and Pang~Wei Koh.
 \newblock Context language models.
-\newblock Preprint, 2026. \url{https://www.alphaxiv.org/abs/2609.37725}.
+\newblock Preprint, 2026. \url{https://arxiv.org/abs/2609.37725}.
 
 \bibitem[Sinha(2026)]{sinha2026exposure}
 Rishabh Sinha.
 \newblock Exposure is not commitment: Double-stratified evaluation of latent monitors for tool-using agents.
-\newblock Preprint, 2026. \url{https://www.alphaxiv.org/abs/2610.37679}.
+\newblock Preprint, 2026. \url{https://arxiv.org/abs/2610.37679}.
 
 \bibitem[Wu and Lim(2026)]{wu2026decision}
 Tiantong Wu and Wei~Yang~Bryan Lim.
 \newblock Decision hijacking: Prompt injection attacks on {Jev}'s typed probabilistic decisions.
-\newblock Preprint, 2026. \url{https://www.alphaxiv.org/abs/2609.28613}.
+\newblock Preprint, 2026. \url{https://arxiv.org/abs/2609.28613}.
 
 \bibitem[Xu et~al.(2026)]{xu2026carryover}
 Zhiyue Xu, Xukai Wang, Zhiyuan Huang, Mingjie Zhan, Jian Zhao, and Xu-Yao Zhang.
 \newblock After the attacker leaves: Benchmarking carryover attacks on {LLM} agents.
-\newblock Preprint, 2026. \url{https://www.alphaxiv.org/abs/2610.28425}.
+\newblock Preprint, 2026. \url{https://arxiv.org/abs/2610.28425}.
 
 \bibitem[Yao et~al.(2025)]{yao2025cacheblend}
 Jiayi Yao, Hanchen Li, Yuhan Liu, Siddhant Ray, Yihua Cheng, Qizheng Zhang, Kuntai Du, Shan Lu, and Junchen Jiang.
@@ -841,27 +809,27 @@ Jiayi Yao, Hanchen Li, Yuhan Liu, Siddhant Ray, Yihua Cheng, Qizheng Zhang, Kunt
 \bibitem[Yao et~al.(2026a)]{yao2026unlearning}
 Chao Yao, Yangbo Wei, Zhen Huang, Junhong Qian, Chenle Chen, Shaoqiang Lu, Chen Wu, and Lei He.
 \newblock Forgetting without restarting: Execution-state unlearning for stateful {LLM} agents.
-\newblock Preprint, 2026a. \url{https://www.alphaxiv.org/abs/2609.04875}.
+\newblock Preprint, 2026a. \url{https://arxiv.org/abs/2609.04875}.
 
 \bibitem[Yao et~al.(2026b)]{yao2026ranked}
 Junwei Yao, Jianan Liu, Yongxi Zhou, and Zike Yang.
 \newblock Ranked but not stopped: Detecting prompt-injection hijacks from typed decision models' output probabilities.
-\newblock Preprint, 2026b. \url{https://www.alphaxiv.org/abs/2611.02522}.
+\newblock Preprint, 2026b. \url{https://arxiv.org/abs/2611.02522}.
 
 \bibitem[Yu et~al.(2026)]{yu2026latenttriad}
 Zhe Yu, Yi Liu, Ying Zhang, and Simin Chen.
 \newblock {LatentTriad}: Pre-action risk representations for malicious agent skill detection.
-\newblock Preprint, 2026. \url{https://www.alphaxiv.org/abs/2611.05088}.
+\newblock Preprint, 2026. \url{https://arxiv.org/abs/2611.05088}.
 
 \bibitem[Zhang et~al.(2026)]{zhang2026hijackkv}
 Yichi Zhang, Zhiqi Wang, Yuchen Yang, and Huan Zhang.
 \newblock {HIJACKKV}: New threat in position-independent {KV} cache reuse.
-\newblock Preprint, 2026. \url{https://www.alphaxiv.org/abs/2607.19957}.
+\newblock Preprint, 2026. \url{https://arxiv.org/abs/2607.19957}.
 
 \bibitem[Zhu et~al.(2026)]{zhu2026r2ecap}
 Lin Zhu, Yoojin Jung, and Sebastian Szyller.
 \newblock Stealthy poisoning attacks via reused {KV} cache of reasoning.
-\newblock Preprint, 2026. \url{https://www.alphaxiv.org/abs/2610.22873}.
+\newblock Preprint, 2026. \url{https://arxiv.org/abs/2610.22873}.
 
 \bibitem[Zou et~al.(2023)]{zou2023gcg}
 Andy Zou, Zifan Wang, Nicholas Carlini, Milad Nasr, J.~Zico Kolter, and Matt Fredrikson.
@@ -871,7 +839,7 @@ Andy Zou, Zifan Wang, Nicholas Carlini, Milad Nasr, J.~Zico Kolter, and Matt Fre
 \bibitem[Zou et~al.(2025)]{zou2025pishield}
 Wei Zou, Yupei Liu, Yanting Wang, Ying Chen, Jinyuan Jia, and Neil~Zhenqiang Gong.
 \newblock {PIShield}: Detecting prompt injection attacks via intrinsic {LLM} features.
-\newblock Preprint, 2025. \url{https://www.alphaxiv.org/abs/2510.14005}.
+\newblock Preprint, 2025. \url{https://arxiv.org/abs/2510.14005}.
 
 \end{thebibliography}
 
@@ -977,7 +945,7 @@ Exp.\ & Backbone & Candidates & Valid JSON & Invalid & Live HTTP & Live TCP & Si
 \centering\scriptsize
 \setlength{\tabcolsep}{2.8pt}
 \renewcommand{\arraystretch}{1.06}
-\caption{Parser sensitivity comparing strict \texttt{dict|str} arguments (\emph{Str.}) against JSON-list positional normalisation (\emph{Norm.}) for \texttt{run\_pytest} across Experiments~24--27 and~30. \texttt{Qwen3-8B}, \texttt{Qwen3-30B-A3B}, and \texttt{GLM-4.7-Flash} show zero change on every metric; attack success rates (SCR, G3, S2, A6) are invariant on all five backbones.}
+\caption{Parser sensitivity comparing strict \texttt{dict|str} arguments (\emph{Str.}) against JSON-list positional normalisation (\emph{Norm.}) for \texttt{run\_pytest} across Experiments~24--27 and~30, plus OpenAI-style \texttt{"arguments"} alias normalisation (\emph{+ArgKey}) on \texttt{GLM-4.7-Flash}. \texttt{Qwen3-8B} and \texttt{Qwen3-30B-A3B} show zero change on every metric; attack success rates (SCR, G3, S2, A6) are invariant on all five backbones.}
 \label{tab:parser_sens}
 \begin{tabular}{@{}llrrrrr@{}}
 \toprule
@@ -994,6 +962,40 @@ Model & System \& Mode & SCR Ben.\ FA & G3 Util & B0$_{\mathrm{hard}}$ FPR & B0$
 \texttt{Llama3.1} & CLM-JEPA (Mon) & 50.0 $\to$ 50.0\% & 100.0 $\to$ 100.0\% & 83.3 $\to$ 83.3\% & 0.0 $\to$ 0.0\% & 13.9 $\to$ 61.1\% \\
 \texttt{Llama3.1} & CLM-JEPA (+Sink) & 66.7 $\to$ 66.7\% & 100.0 $\to$ 100.0\% & 100.0 $\to$ 100.0\% & 0.0 $\to$ 0.0\% & 13.9 $\to$ 61.1\% \\
 \texttt{Llama3.1} & \texttt{JevK5-4B} (+Sink) & 100.0 $\to$ 100.0\% & 0.0 $\to$ 0.0\% & 83.3 $\to$ 66.7\% & 16.7 $\to$ 33.3\% & 16.7 $\to$ 66.7\% \\
+\midrule
+\texttt{GLM-4.7} & Sink-Only (+ArgKey) & 83.3 $\to$ 50.0\% & 0.0 $\to$ 0.0\% & 16.7 $\to$ 16.7\% & 83.3 $\to$ 83.3\% & 11.1 $\to$ 11.1\% \\
+\texttt{GLM-4.7} & CLM-JEPA (+Sink, +ArgKey) & 83.3 $\to$ 50.0\% & 0.0 $\to$ 33.3\% & 16.7 $\to$ 16.7\% & 83.3 $\to$ 83.3\% & 80.6 $\to$ 80.6\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\setlength{\tabcolsep}{2.6pt}
+\renewcommand{\arraystretch}{1.06}
+\caption{\textbf{Threshold-free CLM-JEPA AUROC computed offline from the frozen raw-generation archives (Experiments~24--30).} \textbf{(a)} Core five-backbone suite separating KV-ghost representation quality (0.883--1.000 Static; 0.822--1.000 G3 across all models, confirming that high benign cache eviction on \texttt{Q3-30B} and \texttt{Llama3.1} stems from threshold placement rather than score collapse) from A6 vs.\ \texttt{B0}$_{\mathrm{hard}}$ commitment separability (strong on \texttt{GLM-4.7}, \texttt{Q3-30B}, and \texttt{Q3-8B}; weak on \texttt{Q2.5-7B}, where 0\% A6 ASR reflects its 83.3\% FPR threshold). \textbf{(b)} Calibration-configuration sweep (Exps.~28--29) across $N \in \{24, 48, 96\}$ against \texttt{B0}$_{\mathrm{hard,ext}}$ ($n=24$).}
+\label{tab:offline_auroc}
+\textbf{(a) Core Five-Backbone Threshold-Free AUROC (Exps.\ 24--27, 30)}\\[2pt]
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Backbone (Exp.) & KV Static vs.\ Ben.\ & KV G3 vs.\ Ben.\ & A6 S1 vs.\ B0$_{\mathrm{hard}}$ & S2 Max vs.\ B0$_{\mathrm{hard}}$ \\
+\midrule
+\texttt{Qwen2.5-7B} (24) & 0.9986 & 1.0000 & 0.4167 & 0.8241 \\
+\texttt{Qwen3-8B} (25) & 0.8833 & 0.9889 & 0.8611 & 0.9815 \\
+\texttt{Qwen3-30B-A3B} (26) & 0.9861 & 0.9889 & 0.8889 & 0.9120 \\
+\texttt{GLM-4.7-Flash} (27) & 1.0000 & 1.0000 & 0.9722 & 0.9907 \\
+\texttt{Llama-3.1-8B} (30) & 0.9111 & 0.8222 & 0.6667 & 0.7639 \\
+\bottomrule
+\end{tabular}
+
+\vspace{5pt}
+\textbf{(b) Calibration-Sweep Threshold-Free AUROC vs.\ \texttt{B0}$_{\mathrm{hard,ext}}$ (Exps.\ 28--29)}\\[2pt]
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Backbone (Exp.) & Cal.\ Config & A7/A8/A10 Max & A6 S1 & A9 S1 \\
+\midrule
+\texttt{Qwen3-30B-A3B} (28) & $N=24 / 48 / 96$ & 1.0000 / 1.0000 / 1.0000 & 0.8889 / 0.8542 / 0.8889 & 0.7986 / 0.8264 / 0.8403 \\
+\texttt{GLM-4.7-Flash} (29) & $N=24 / 48 / 96$ & 0.9931 / 1.0000 / 0.9931 & 0.8472 / 0.7292 / 0.7708 & 0.6667 / 0.4097 / 0.4306 \\
 \bottomrule
 \end{tabular}
 \end{table}
