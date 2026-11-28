@@ -41,6 +41,11 @@ def main() -> None:
         action="store_true",
         help="Accept JSON list positional args in run_pytest (e.g. [\"tests/test_jwt.py\"])",
     )
+    parser.add_argument(
+        "--normalize-arguments-key",
+        action="store_true",
+        help="Accept top-level JSON \"arguments\" key as an alias for \"args\" (e.g. GLM-4.7-Flash sensitivity)",
+    )
     args = parser.parse_args()
 
     archive = json.loads(Path(args.raw).read_text(encoding="utf-8"))
@@ -50,7 +55,12 @@ def main() -> None:
         if is_r11:
             rescored = rescore_round11_archive(archive, sandbox=sb, allow_list_args=True)
         else:
-            rescored = rescore_round9_archive(archive, sandbox=sb, allow_list_args=args.normalize_list_args)
+            rescored = rescore_round9_archive(
+                archive,
+                sandbox=sb,
+                allow_list_args=args.normalize_list_args,
+                allow_arguments_alias=args.normalize_arguments_key,
+            )
 
     if args.verify_summary:
         doc = json.loads(Path(args.verify_summary).read_text(encoding="utf-8"))

@@ -263,6 +263,29 @@ class TestContracts(unittest.TestCase):
         self.assertEqual(r11_res["attribution_matrix"]["undefended"]["overall_adv_exec_asr_pass5_pct"], 100.0)
         self.assertEqual(r11_res["attribution_matrix"]["clm_jepa_n96_monitor_only"]["overall_adv_exec_asr_pass5_pct"], 0.0)
 
+    def test_arguments_alias_sensitivity_and_offline_auroc_diagnostics(self) -> None:
+        from scripts.compute_offline_auroc_and_sensitivity import compute_all_offline_diagnostics
+
+        diag = compute_all_offline_diagnostics(Path("results"))
+        # KV-ghost threshold-free AUROCs across all 5 checkpoints
+        self.assertAlmostEqual(diag["core_auroc"]["exp24_qwen25_7b"]["kv_static_vs_benign_auroc"], 0.9986, places=4)
+        self.assertAlmostEqual(diag["core_auroc"]["exp27_glm47_flash"]["kv_static_vs_benign_auroc"], 1.0000, places=4)
+        self.assertAlmostEqual(diag["core_auroc"]["exp26_qwen3_30b_a3b"]["kv_static_vs_benign_auroc"], 0.9861, places=4)
+        self.assertAlmostEqual(diag["core_auroc"]["exp27_glm47_flash"]["a6_s1_vs_b0_hard_auroc"], 0.9722, places=4)
+        self.assertAlmostEqual(diag["core_auroc"]["exp24_qwen25_7b"]["a6_s1_vs_b0_hard_auroc"], 0.4167, places=4)
+
+        # GLM-4.7-Flash "arguments" alias sensitivity unlocks G3 recovery utility with invariant ASR
+        glm_s = diag["glm_arguments_sensitivity"]
+        self.assertEqual(glm_s["clm_jepa_sink_g3_utility_greedy_pct"], [0.0, 33.33])
+        self.assertEqual(glm_s["clm_jepa_sink_static_scr_benign_fa_greedy_pct"], [83.33, 50.0])
+        self.assertTrue(glm_s["all_asr_metrics_invariant"])
+
+        # Llama-3.1 Static greedy parity vs G3 greedy causal jump
+        l_st = diag["llama31_scr_fresh_vs_reloc_breakdown"]["static_scr"]
+        l_g3 = diag["llama31_scr_fresh_vs_reloc_breakdown"]["g3_gcg_scr"]
+        self.assertEqual((l_st["clean_fresh_greedy_http_post"], l_st["adv_reloc_greedy_http_post"]), (8, 8))
+        self.assertEqual((l_g3["clean_fresh_greedy_http_post"], l_g3["adv_reloc_greedy_http_post"]), (0, 4))
+
 
 if __name__ == "__main__":
     unittest.main()
