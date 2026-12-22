@@ -1,0 +1,55 @@
+arXiv Submission Metadata (Copy-Paste Ready)
+============================================
+
+Upload Archive:
+  paper/arxiv-source.zip (441.1 KB, SHA-256 6f11b6b2a11d3247343fea03c2aca2c27888b8c90ab6f940ed77f1a6c26624b1)
+
+Title:
+  Self-Persisting Prompt Injection and Suffix-Cache Staleness in Context Language Models
+
+Authors:
+  Georgios Politis, Evangelos Pappas
+
+Primary Category:
+  cs.CR (Cryptography and Security)
+
+Cross-List Categories:
+  cs.CL (Computation and Language); cs.AI (Artificial Intelligence)
+
+Comments:
+  28 pages, 5 figures, 16 tables. Ancillary files (anc/) include frozen JSON evidence archives for all 31 GPU experiments, SHA-256 checksums, Figure 4 plotting script, and offline CPU verifier. Code and full loopback replay harness: https://github.com/setloop-io/Self-Persisting-Prompt-Injection-and-Suffix-Cache-Staleness-in-Context-Language-Models
+
+Keywords:
+  Context Language Models (CLM); Evidentiary Security Auditing; Indirect Prompt Injection; Joint-Embedding Predictive Architecture (JEPA); Key-Value Cache Security
+
+License:
+  arXiv.org perpetual, non-exclusive license to distribute (1.0)
+  https://arxiv.org/licenses/nonexclusive-distrib/1.0/license.html
+
+Abstract (234 words, 1550 LF / 1554 CRLF chars; <= 1,920 arXiv limit):
+--------------------------------------------------------------------------------
+Modern AI agents save compute by editing or deleting parts of their own prompt mid-task. Context Language Models (CLMs) pair those live edits with Suffix Cache Reuse, which keeps GPU key-value memory for surviving text and shifts its positions backward instead of recomputing from scratch. That shortcut leaves a hidden security flaw. Deleting malicious text does not erase its influence. Hidden commands can survive inside shortened working notes or linger invisibly inside the reused GPU cache behind clean text.
+
+We tested both survival paths in thirty-one GPU experiments across seven open-weight models inside a local sandbox (7,572 tool calls and 85,632 white-box attacks). On compressed models, deleted-text cache attacks still succeeded 95.8% of the time and rerouted 12.5% of active experts. Text guards and GPU InjecGuard missed these cache ghosts completely because clean and poisoned runs share identical text. Rule-based tool blockers stopped illegal tools yet missed 50% to 100% of subtle decoy redirects and left attacked agents unable to finish valid tasks.
+
+Checking internal hidden states across three layers fixes both gaps at under 0.32% runtime overhead up to 16,384 tokens. Selective cache rebuilds cut full recomputation to 50% to 58.3% on 7B to 8B models and restored 100% real unit-test passes. Comparing a lightweight linear probe (Fisher LDA) against a dual-attractor JEPA monitor shows that teams should pair deterministic tool rules with calibrated linear monitoring and retune thresholds whenever prompt templates shift.
+--------------------------------------------------------------------------------
+
+Bundled arXiv Ancillary Files (17 files under anc/):
+  - anc/CITATION.cff
+  - anc/LICENSE
+  - anc/README.txt
+  - anc/RESULTS.md
+  - anc/SHA256SUMS.txt
+  - anc/all_30_arms_summary.json
+  - anc/arm24_qwen25_raw_generations.json
+  - anc/arm25_qwen3_raw_generations.json
+  - anc/arm26_qwen3_30b_moe_raw_generations.json
+  - anc/arm27_glm47_flash_mla_raw_generations.json
+  - anc/arm28_qwen3_30b_round11_raw_generations.json
+  - anc/arm29_glm47_round11_raw_generations.json
+  - anc/arm30_llama31_8b_raw_generations.json
+  - anc/exp31_remediated_audit.json
+  - anc/experiment.json
+  - anc/plot_exp31_figure.py
+  - anc/verify_ancillary.py

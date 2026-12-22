@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use SCR-Audit, Dual-Attractor Differential CLM-JEPA, or the frozen experimental archives in your work, please cite this repository and paper."
+title: "Self-Persisting Prompt Injection and Suffix-Cache Staleness in Context Language Models"
+type: software
+authors:
+  - family-names: Politis
+    given-names: Georgios
+    email: geo.politis@gmail.com
+    affiliation: Setloop.io
+  - family-names: Pappas
+    given-names: Evangelos
+    email: evanz.pappas@gmail.com
+    affiliation: Setloop.io
+repository-code: "https://github.com/setloop-io/Self-Persisting-Prompt-Injection-and-Suffix-Cache-Staleness-in-Context-Language-Models"
+license-url: "https://arxiv.org/licenses/nonexclusive-distrib/1.0/license.html"
+keywords:
+  - Context Language Models (CLM)
+  - CLM
+  - JEPA
+  - Suffix Cache Reuse
+  - Indirect Prompt Injection
+  - Key-Value Cache Security
+  - Joint-Embedding Predictive Architecture (JEPA)
+  - Evidentiary Security Auditing

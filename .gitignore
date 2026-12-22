@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# LaTeX build intermediates (paper/main.pdf and paper/arxiv-source.zip are tracked)
+paper/.build-tmp/
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.toc
+paper/*.bbl
+paper/*.blg
+
+# OS & local scratch
+.DS_Store
+results/summary.json
+results/*_raw_generations_local.json
