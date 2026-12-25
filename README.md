@@ -2,6 +2,8 @@
 
 **Georgios Politis and Evangelos Pappas** (Setloop.io)
 
+[How deleted instructions can persist in the KV cache · Findings and citation on Setloop Lab](https://setloop.io/lab/prompt-injection-suffix-cache-staleness)
+
 Companion arXiv manuscript, SHA-256-verified 31-experiment evidence bundle, offline loopback verification tooling, and full GPU reproduction code for **`SCR-Audit`** and **Dual-Attractor Differential `CLM-JEPA`**.
 
 - **Compiled arXiv manuscript:** [`paper/main.pdf`](paper/main.pdf)
